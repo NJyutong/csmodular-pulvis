@@ -14,17 +14,17 @@
 
 ## 安装与卸载
 
-安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。合成 WAV 已通过 Csound 6.18.7 和 7.0.0-beta33 的浏览器 DSP 出声检查。官方 Tauri 桌面版的文件选择、OLED 和声卡出声验收状态见[集成与验收说明](docs/INTEGRATION.md)。
+安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。
 
-GitHub 上现有 v0.0.6 下载包早于当前源码改动。本次已在本地重新构建 Windows x64/ARM64 安装包用于最终验收，这些测试产物尚未发布。已发布的安装包请查看 [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases)。
+Pulvis 0.0.6 已发布。请前往 [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases) 下载对应平台的安装包。
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a>
 </p>
 
-请先安装官方 CsModular 0.2.0 桌面版。重新构建的 Pulvis 安装包发布后，可按系统选择 Windows x64/ARM64、macOS Apple Silicon/Intel 或 Debian/Ubuntu `.deb`。安装器只接受宿主版本 0.2.0，并自动写入当前用户系统解析的“文档/CsModular/libraries/pulvis”。Pulvis 的 UI 和 OLED 从这个用户库加载；桌面安装不会修改 CsModular 应用包、源码或全局模块索引。版本不符时会提供“下载 CsModular”或“下载 Pulvis”按钮。
+请先安装官方 CsModular 0.2.0 桌面版，再按系统选择 Windows x64/ARM64、macOS Apple Silicon/Intel 或 Debian/Ubuntu `.deb` 安装包。安装器只接受宿主版本 0.2.0，并自动写入当前用户系统解析的“文档/CsModular/libraries/pulvis”。Pulvis 的 UI 和 OLED 从这个用户库加载；桌面安装不会修改 CsModular 应用包、源码或全局模块索引。版本不符时会提供“下载 CsModular”或“下载 Pulvis”按钮。
 
-兼容版本安装后，重新打开 CsModular 并按**空格键**，模块浏览器应在 **Pulvis** 下列出三个模块。载入模块后，安装包中的运行时还应接上原有 Pulvis 面板和 OLED，并在宿主模块右键菜单中加入 Pulvis 显示选项。Sample WAV 传输和合成已经实现并通过 Csound DSP 检查；干净桌面版文件选择、界面和声卡验收仍待完成。
+兼容版本安装后，重新打开 CsModular 并按**空格键**，模块浏览器应在 **Pulvis** 下列出三个模块。载入模块后，Pulvis 面板和 OLED 会接入宿主，模块右键菜单中也会显示 Pulvis 的显示选项。
 
 Pulvis 0.0.6 · [历史发布与校验值](https://github.com/NJyutong/csmodular-pulvis/releases)
 

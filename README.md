@@ -14,17 +14,17 @@
 
 ## Installation
 
-The installer checks for CsModular 0.2.0 and places Pulvis in the current user's Documents library. The package includes the existing Pulvis panel, OLED, module-menu runtime, and a user-library Sample WAV loader; none require editing the CsModular application. The runtime also preloads the host's pinned Csound module while you work, reducing first-play delay; slow or blocked network access can still affect a cold start. Synthetic WAV output passed browser DSP checks against Csound 6.18.7 and 7.0.0-beta33. See [integration and acceptance status](docs/INTEGRATION.md) for the remaining clean-desktop checks.
+The installer checks for CsModular 0.2.0 and places Pulvis in the current user's Documents library. The package includes the existing Pulvis panel, OLED, module-menu runtime, and a user-library Sample WAV loader; none require editing the CsModular application. The runtime also preloads the host's pinned Csound module while you work, reducing first-play delay; slow or blocked network access can still affect a cold start.
 
-The existing GitHub v0.0.6 downloads predate the current source changes. Windows x64 and ARM64 installers were rebuilt locally for final validation; those test artifacts have not been published. See [Pulvis releases](https://github.com/NJyutong/csmodular-pulvis/releases) for published packages.
+Pulvis 0.0.6 has been released. Download the installer for your platform from [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases).
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a>
 </p>
 
-Install the official CsModular 0.2.0 desktop app first. When rebuilt Pulvis packages are published, choose Windows x64 or ARM64, macOS Apple Silicon or Intel, or Debian/Ubuntu `.deb`. The installer will accept only host version 0.2.0 and write to the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. The Pulvis UI and OLED load from this user library; desktop installation does not modify the CsModular app bundle, source, or global library index. A version mismatch offers **Download CsModular** or **Download Pulvis**.
+Install the official CsModular 0.2.0 desktop app first, then choose the Pulvis installer for Windows x64 or ARM64, macOS Apple Silicon or Intel, or Debian/Ubuntu `.deb`. The installer accepts only host version 0.2.0 and writes to the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. The Pulvis UI and OLED load from this user library; desktop installation does not modify the CsModular app bundle, source, or global library index. A version mismatch offers **Download CsModular** or **Download Pulvis**.
 
-On a compatible installation, reopen CsModular and press **Space**. The module browser should list the three modules under **Pulvis**. Loading a module should also attach its existing Pulvis panel and OLED and add Pulvis display controls to the host's module context menu. Sample WAV transfer and synthesis are implemented in the package runtime; clean-desktop file-picker, visual, and device-output acceptance are still pending.
+On a compatible installation, reopen CsModular and press **Space**. The module browser should list the three modules under **Pulvis**. Loading a module attaches its Pulvis panel and OLED and adds Pulvis display controls to the host's module context menu.
 
 Pulvis 0.0.6 · [Release history and checksums](https://github.com/NJyutong/csmodular-pulvis/releases)
 
