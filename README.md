@@ -25,18 +25,18 @@ Close CsModular after installing the host, then choose the Pulvis 0.0.6 installe
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Download Pulvis 0.0.6 for Windows ARM64"></a>
 </p>
 
-Run the `.exe` and follow the installer. It detects the current user's Documents library automatically. Choose x64 for Intel or AMD PCs, or ARM64 for Windows on Arm.
+On Windows, double-click the downloaded `.exe` and follow the installer. It finds the current user's Documents library automatically. Choose x64 for Intel or AMD PCs, or ARM64 for Windows on Arm.
 
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Apple Silicon"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Intel"></a>
 </p>
 
-Open the `.pkg` and follow the installer. Choose Apple Silicon for an M-series Mac or Intel for an Intel Mac.
+On macOS, double-click the downloaded `.pkg` and follow the installer. Choose Apple Silicon for an M-series Mac or Intel for an Intel Mac.
 
 <p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Download Pulvis 0.0.6 for Linux amd64"></a></p>
 
-On Debian or Ubuntu, run this command from the folder containing the download: `sudo apt install ./Pulvis-0.0.6-linux-x64.deb`.
+On Linux, double-click the downloaded `.deb` to open your desktop's software installer, then choose **Install**. If your desktop does not support opening local `.deb` files, Debian or Ubuntu users can run `sudo apt install ./Pulvis-0.0.6-linux-x64.deb` from the download folder.
 
 Pulvis installers accept CsModular 0.2.0 only and install the panel, OLED, module-menu runtime, and Sample WAV loader in the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. They do not modify the CsModular app bundle, source, or global library index. If the host version does not match, the installer offers a download button for CsModular or Pulvis. The runtime preloads the host's pinned Csound module to reduce first-play delay; a slow or restricted network can still affect a cold start.
 
