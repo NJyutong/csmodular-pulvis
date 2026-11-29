@@ -14,29 +14,31 @@
 
 ## Installation
 
-The installer checks for CsModular 0.2.0 and places Pulvis in the current user's Documents library. The package includes the existing Pulvis panel, OLED, module-menu runtime, and a user-library Sample WAV loader; none require editing the CsModular application. The runtime also preloads the host's pinned Csound module while you work, reducing first-play delay; slow or blocked network access can still affect a cold start.
+First download and install the official CsModular 0.2.0 desktop host. Click the image to open its release page.
 
-Pulvis 0.0.6 is available. Choose the button for your system and processor; the [release page](https://github.com/NJyutong/csmodular-pulvis/releases) also has the source archive and checksums.
+<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a></p>
+
+Close CsModular after installing the host, then choose the Pulvis 0.0.6 installer for your system and processor.
 
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="Download Pulvis 0.0.6 for Windows x64"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Download Pulvis 0.0.6 for Windows ARM64"></a>
 </p>
 
+Run the `.exe` and follow the installer. It detects the current user's Documents library automatically. Choose x64 for Intel or AMD PCs, or ARM64 for Windows on Arm.
+
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Apple Silicon"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Intel"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Download Pulvis 0.0.6 for Linux amd64"></a>
-</p>
+Open the `.pkg` and follow the installer. Choose Apple Silicon for an M-series Mac or Intel for an Intel Mac.
 
-<p align="center">
-  <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a>
-</p>
+<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Download Pulvis 0.0.6 for Linux amd64"></a></p>
 
-Install the official CsModular 0.2.0 desktop app first, then choose the Pulvis installer for Windows x64 or ARM64, macOS Apple Silicon or Intel, or Debian/Ubuntu `.deb`. The installer accepts only host version 0.2.0 and writes to the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. The Pulvis UI and OLED load from this user library; desktop installation does not modify the CsModular app bundle, source, or global library index. A version mismatch offers **Download CsModular** or **Download Pulvis**.
+On Debian or Ubuntu, run this command from the folder containing the download: `sudo apt install ./Pulvis-0.0.6-linux-x64.deb`.
+
+Pulvis installers accept CsModular 0.2.0 only and install the panel, OLED, module-menu runtime, and Sample WAV loader in the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. They do not modify the CsModular app bundle, source, or global library index. If the host version does not match, the installer offers a download button for CsModular or Pulvis. The runtime preloads the host's pinned Csound module to reduce first-play delay; a slow or restricted network can still affect a cold start.
 
 On a compatible installation, reopen CsModular and press **Space**. The module browser should list the three modules under **Pulvis**. Loading a module attaches its Pulvis panel and OLED and adds Pulvis display controls to the host's module context menu.
 

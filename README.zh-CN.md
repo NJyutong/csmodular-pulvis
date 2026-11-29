@@ -14,29 +14,31 @@
 
 ## 安装与卸载
 
-安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。
+请先下载并安装官方 CsModular 0.2.0 桌面版。点击图片打开宿主发布页。
 
-Pulvis 0.0.6 已发布。请点击对应系统和处理器的按钮下载；[发布页](https://github.com/NJyutong/csmodular-pulvis/releases)还提供源码归档和校验值。
+<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a></p>
+
+安装完宿主后关闭 CsModular，再按系统和处理器选择 Pulvis 0.0.6 安装包。
 
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows x64"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows ARM64"></a>
 </p>
 
+运行 `.exe` 并按提示安装。安装器会自动定位当前用户的“文档”模块库。Intel 或 AMD 电脑选 x64，Windows on Arm 设备选 ARM64。
+
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Apple Silicon"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Intel"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Linux amd64"></a>
-</p>
+打开 `.pkg` 并按提示安装。M 系列 Mac 选 Apple Silicon，Intel Mac 选 Intel。
 
-<p align="center">
-  <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a>
-</p>
+<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Linux amd64"></a></p>
 
-请先安装官方 CsModular 0.2.0 桌面版，再按系统选择 Windows x64/ARM64、macOS Apple Silicon/Intel 或 Debian/Ubuntu `.deb` 安装包。安装器只接受宿主版本 0.2.0，并自动写入当前用户系统解析的“文档/CsModular/libraries/pulvis”。Pulvis 的 UI 和 OLED 从这个用户库加载；桌面安装不会修改 CsModular 应用包、源码或全局模块索引。版本不符时会提供“下载 CsModular”或“下载 Pulvis”按钮。
+Debian 或 Ubuntu 用户在下载目录运行：`sudo apt install ./Pulvis-0.0.6-linux-x64.deb`。
+
+Pulvis 安装器只接受 CsModular 0.2.0，并将面板、OLED、模块菜单运行时和 Sample WAV 加载器安装到当前用户系统解析的“文档/CsModular/libraries/pulvis”。安装不会修改 CsModular 应用包、源码或全局模块索引。宿主版本不符时，安装器会提供对应的 CsModular 或 Pulvis 下载按钮。运行时会预加载宿主固定版本的 Csound 模块以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。
 
 兼容版本安装后，重新打开 CsModular 并按**空格键**，模块浏览器应在 **Pulvis** 下列出三个模块。载入模块后，Pulvis 面板和 OLED 会接入宿主，模块右键菜单中也会显示 Pulvis 的显示选项。
 

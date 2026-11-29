@@ -14,29 +14,31 @@
 
 ## Установка и удаление
 
-Установщик проверяет CsModular 0.2.0 и помещает Pulvis в библиотеку Documents текущего пользователя. В пакет входят готовые интерфейс, OLED, меню Pulvis и загрузчик WAV для Sample; для этого не нужно менять файлы CsModular. Runtime также заранее загружает закреплённую версию Csound, пока пользователь работает над проектом, чтобы сократить ожидание перед первым запуском; медленная или ограниченная сеть всё ещё может задержать холодный старт.
+Сначала скачайте и установите официальный настольный CsModular 0.2.0. Нажмите на изображение, чтобы открыть страницу выпуска.
 
-Pulvis 0.0.6 выпущен. Нажмите кнопку для своей системы и процессора; на [странице релиза](https://github.com/NJyutong/csmodular-pulvis/releases) также доступны архив исходников и контрольные суммы.
+<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="Настольный выпуск CsModular 0.2.0"></a></p>
+
+После установки хоста закройте CsModular и выберите установщик Pulvis 0.0.6 для своей системы и процессора.
 
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · Windows x64"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Скачать Pulvis 0.0.6 · Windows ARM64"></a>
 </p>
 
+Запустите `.exe` и следуйте инструкциям. Установщик сам найдёт каталог Documents текущего пользователя. Выберите x64 для ПК с Intel или AMD либо ARM64 для Windows on Arm.
+
 <p align="center">
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Скачать Pulvis 0.0.6 · macOS Apple Silicon"></a>
   <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · macOS Intel"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · Linux amd64"></a>
-</p>
+Откройте `.pkg` и следуйте инструкциям установщика. Для Mac с процессором серии M выберите Apple Silicon, для Mac на Intel — Intel.
 
-<p align="center">
-  <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="Настольный выпуск CsModular 0.2.0"></a>
-</p>
+<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · Linux amd64"></a></p>
 
-Сначала установите официальный настольный CsModular 0.2.0, затем выберите установщик Pulvis для Windows x64/ARM64, macOS Apple Silicon/Intel или Debian/Ubuntu `.deb`. Установщик примет только хост версии 0.2.0 и выберет системный каталог `Documents/CsModular/libraries/pulvis` текущего пользователя. Интерфейс и OLED Pulvis загружаются из этой пользовательской библиотеки; настольная установка не меняет пакет приложения, исходный код или глобальный индекс библиотек CsModular. При несовпадении версии появится кнопка **Download CsModular** или **Download Pulvis**.
+В Debian или Ubuntu выполните команду из папки с загруженным файлом: `sudo apt install ./Pulvis-0.0.6-linux-x64.deb`.
+
+Установщик Pulvis принимает только CsModular 0.2.0 и помещает панель, OLED, runtime меню модулей и загрузчик WAV для Sample в системный каталог Documents текущего пользователя `Documents/CsModular/libraries/pulvis`. Он не меняет приложение CsModular, исходный код или глобальный индекс библиотек. При несовпадении версии установщик предложит скачать совместимую версию CsModular или Pulvis. Runtime заранее загружает закреплённый модуль Csound хоста, сокращая ожидание перед первым запуском; медленная или ограниченная сеть всё ещё может задержать холодный старт.
 
 После установки совместимой версии откройте CsModular и нажмите **Пробел**. В браузере модулей должны появиться три модуля в разделе **Pulvis**. Runtime из пакета подключает готовые панель и OLED, добавляет параметры отображения Pulvis в меню хоста и реализует загрузку WAV для Sample без изменения файлов CsModular.
 
