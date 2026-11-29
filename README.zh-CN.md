@@ -16,6 +16,21 @@
 
 安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。
 
+Pulvis 0.0.6 已发布。请点击对应系统和处理器的按钮下载；[发布页](https://github.com/NJyutong/csmodular-pulvis/releases)还提供源码归档和校验值。
+
+<p align="center">
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows x64"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows ARM64"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Apple Silicon"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Intel"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Linux amd64"></a>
+</p>
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a>
