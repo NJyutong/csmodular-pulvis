@@ -16,7 +16,6 @@
 
 安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。
 
-Pulvis 0.0.6 已发布。请前往 [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases) 下载对应平台的安装包。
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a>
