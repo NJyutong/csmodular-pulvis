@@ -47,6 +47,20 @@ and HSL/RGB/hex panel color tinting with theme reset (`src/ui/ModuleContextMenu.
 authored directly for the Pulvis host integration patch (`integration/csmodular.patch`).
 No third-party UI assets, fonts, audio files, or demo WAV files are bundled.
 
+## User-library UI runtime (2026-11-28)
+
+The installer runtime packages the existing Pulvis UI implementation from the local
+`E:/paper/csmodular-main` source tree: `src/ui/PulvisPanel.js`,
+`src/ui/ModuleContextMenu.js`, `src/ui/ColorPicker.js`,
+`src/ui/positionContextMenu.js`, `src/ui/module-menu.css`, and
+`src/utils/locale.js`. The Pulvis panel, its OLED rendering, and shared menu styles
+were copied unchanged. The only change to `ModuleContextMenu.js` points the About
+icon at its embedded Pulvis image so it works from the user library. These host UI
+files are covered by the CsModular MIT license (`Copyright (c) 2026 Gleb
+Rogozinski`), whose notice is retained in this distribution's `LICENSE`. The new
+runtime bootstrap and compatibility bridge are Pulvis integration code; they wrap
+the stock module menu instead of replacing it. No CsModular host files were changed.
+
 ## Project introduction video for the site (2026-11-22)
 
 The site loads the user-provided Bilibili embed for `BV1MGyVzmEwb` only after a
@@ -59,7 +73,9 @@ The 0.0.6 backend engine rewrite in `csound/GrainCore.txt` (`CMGrainCoreExtended
 
 ## Host
 
-`E:/paper/csmodular-main` reports version 0.1.5. Its README says MIT and refers
+The current integration targets upstream [CsModular v0.2.0](https://github.com/gleb812/csmodular/releases/tag/v0.2.0), commit `dcd8a52`.
+
+The original supplied CsModular tree reported version 0.1.5. Its README says MIT and refers
 to `LICENSE`, but that file was absent in the supplied tree. The original tree
 was recorded in local Git commit `10136ca` before implementation. No substitute
 upstream copyright notice was invented. The plugin LICENSE covers original

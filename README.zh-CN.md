@@ -14,50 +14,24 @@
 
 ## 安装与卸载
 
-请先下载并安装 **CsModular 0.1.5** 宿主，点击下图打开宿主的 GitHub 仓库。
+安装器会检查 CsModular 0.2.0，并将 Pulvis 安装到当前用户的“文档”模块库。安装包带有现成的 Pulvis 面板、OLED、模块菜单运行时和用户库版 Sample WAV 加载器，无需修改 CsModular 应用。运行时还会趁用户编辑工程时预加载宿主固定版本的 Csound 模块，以缩短首次播放等待；网络较慢或受限时，冷启动仍可能变慢。合成 WAV 已通过 Csound 6.18.7 和 7.0.0-beta33 的浏览器 DSP 出声检查。官方 Tauri 桌面版的文件选择、OLED 和声卡出声验收状态见[集成与验收说明](docs/INTEGRATION.md)。
+
+GitHub 上现有 v0.0.6 下载包早于当前源码改动。本次已在本地重新构建 Windows x64/ARM64 安装包用于最终验收，这些测试产物尚未发布。已发布的安装包请查看 [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases)。
 
 <p align="center">
-  <a href="https://github.com/gleb812/csmodular"><img src="assets/downloads/csmodular-host.png" width="231" alt="前往 GitHub 查看 CsModular 宿主仓库"></a>
+  <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 桌面版"></a>
 </p>
 
-宿主安装完成后，请关闭 CsModular，再选择下方对应系统与处理器的 Pulvis 安装包。
+请先安装官方 CsModular 0.2.0 桌面版。重新构建的 Pulvis 安装包发布后，可按系统选择 Windows x64/ARM64、macOS Apple Silicon/Intel 或 Debian/Ubuntu `.deb`。安装器只接受宿主版本 0.2.0，并自动写入当前用户系统解析的“文档/CsModular/libraries/pulvis”。Pulvis 的 UI 和 OLED 从这个用户库加载；桌面安装不会修改 CsModular 应用包、源码或全局模块索引。版本不符时会提供“下载 CsModular”或“下载 Pulvis”按钮。
 
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows x64"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · Windows ARM64"></a>
-</p>
+兼容版本安装后，重新打开 CsModular 并按**空格键**，模块浏览器应在 **Pulvis** 下列出三个模块。载入模块后，安装包中的运行时还应接上原有 Pulvis 面板和 OLED，并在宿主模块右键菜单中加入 Pulvis 显示选项。Sample WAV 传输和合成已经实现并通过 Csound DSP 检查；干净桌面版文件选择、界面和声卡验收仍待完成。
 
-Intel 或 AMD 电脑选 x64，Arm 电脑选 ARM64。运行 `.exe`，在安装向导中选择 CsModular 下的 `libraries/pulvis` 文件夹。
-
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Apple Silicon"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="下载 Pulvis 0.0.6 · macOS Intel"></a>
-</p>
-
-M 系列芯片的 Mac 选 Apple Silicon，Intel 芯片的 Mac 选 Intel。打开 `.pkg`，按安装器提示完成安装。
-
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="下载 Pulvis 0.0.6 · Linux amd64 .deb"></a>
-</p>
-
-在 Debian 或 Ubuntu 上，进入下载文件所在目录，运行以下命令。
-
-```sh
-sudo apt install ./Pulvis-0.0.6-linux-x64.deb
-```
-
-重新打开 CsModular，按**空格键**打开模块浏览器，即可在 **Pulvis** 下找到三个模块。
-
-Pulvis 0.0.6 · [源码 ZIP](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-source.zip) · [SHA-256 校验值](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/SHA256SUMS.txt)
+Pulvis 0.0.6 · [历史发布与校验值](https://github.com/NJyutong/csmodular-pulvis/releases)
 
 <details>
-<summary>自定义路径、旧版升级与卸载</summary>
+<summary>卸载</summary>
 
-如果宿主装在自定义位置，macOS 运行 `pulvis-install /path/to/CsModular.app`，Linux 运行 `pulvis-install /path/to/csmodular/libraries`，并替换为实际路径。
-
-从旧版 `granular` 升级时，安装器会将库迁移到 `pulvis`，原有工程可继续使用。
-
-卸载时，Windows 使用系统的“已安装的应用”，macOS 运行 `pulvis-install auto-uninstall`，Linux 运行 `sudo apt remove pulvis`。
+卸载时，Windows 使用系统的“已安装的应用”，macOS 在终端运行 `sudo pulvis-install auto-uninstall`，Debian/Ubuntu 运行 `sudo apt remove pulvis`。
 
 </details>
 
@@ -69,7 +43,7 @@ Pulvis 0.0.6 · [源码 ZIP](https://github.com/NJyutong/csmodular-pulvis/releas
 
 三个模块共用原创 64 声部 Csound 颗粒引擎，配备实时波形与频谱显示、可叠加控制率 CV 调制插孔，并支持简体中文、俄语和英语三种界面语言。
 
-播放时，颗粒振荡器显示载波和输出波形，颗粒冻结显示录音或已捕捉的快照，颗粒采样显示所选槽位的 WAV。移动的光点标出活动颗粒的读取位置，以及它们在右侧包络曲线上的进度。
+播放时，颗粒振荡器显示载波和输出波形，颗粒冻结显示录音或已捕捉的快照，颗粒采样显示所选槽位的 WAV。左图的光点和色带标出活动颗粒的读取位置与范围。振荡器左图下方的横条显示实际颗粒时长。
 
 ## 快速上手
 
@@ -77,12 +51,13 @@ Pulvis 0.0.6 · [源码 ZIP](https://github.com/NJyutong/csmodular-pulvis/releas
 2. **立刻发声：** 放入 **微粒 · 颗粒振荡器**，将右下角 `左` / `右` 输出接到 **Outs2** 的左右输入，调低音量后点击 **▶** 播放。
 3. **体验示例工程：** 通过宿主加载按钮打开 `pulvis-demo.json`（位于宿主 `patches` 目录），即可直接试听 **颗粒振荡器 → 颗粒冻结 → Outs2**，旁边还放好了待导入 WAV 的 **颗粒采样**。
 4. **冻结实时声音（颗粒冻结）：** 接入音频输入并录音后，将 `冻结` 切为 **冻结**，点击 **捕捉快照** 并将 `播放来源` 切至 **快照**，即可播放这段声音。将录音切回 **录入** 后，仍可播放之前的快照。
-5. **导入自己的 WAV（颗粒采样）：** 点击顶部 `#1`–`#8` 槽位（或调节 `采样槽` 旋钮），在空槽中直接点击 **导入 WAV…** 按钮（或右键模块 → **导入 WAV**），再将左右输出接到 **Outs2**。
+5. **导入自己的 WAV（颗粒采样）：** 点击顶部 `#1`–`#8` 槽位（或调节 `采样槽` 旋钮），在空槽中直接点击 **导入 WAV…** 按钮（已加载的槽位可通过右键菜单替换 WAV），再将左右输出接到 **Outs2**。
 
 ### 模块右键菜单（右键点击模块标题栏）
 
 - 右键模块标题栏，选择 **显示左声道频谱**。要切回振荡器波形、冻结模块的录音或快照、或当前 WAV 的波形，再次右键选择 **显示音源**。每个模块可以单独切换。
-- **语言：** 一键切换所有微粒面板与模块菜单为 **简体中文**、**Русский**、**English** 或 **跟随系统**（偏好保存在本机）。宿主主模块浏览器保持英文以与宿主界面一致。
+- OLED 右侧使用固定 500 毫秒时间轴。密度决定相邻颗粒起点的间距，粒长决定每个窗的宽度，右上方依次显示间距和时长（毫秒）。播放时显示 Csound 生效的数值，包括 CV 和节拍同步。振荡器音高越高，同样时长内显示的周期越多。
+- **语言：** 一键切换所有微粒面板与模块菜单为 **简体中文**、**Русский**、**English** 或 **默认（英语）**（偏好保存在本机）。CsModular 宿主界面仅支持英语，因此默认语言为英语；宿主主模块浏览器也保持英文。
 - **面板颜色：** 提供 32 种哑光配色自定义模块外观，点击 **↺ 跟随主题** 即可立即恢复默认深灰配色。
 - **关于：** 查看插件版本、项目网址、版权与 MIT 许可证。
 - **0.0.6 底层引擎全面升级与右键扩展：** 后端 Csound 颗粒合成核心已全面升级（统一 128 槽位无分支声部池、预计算汉宁/布莱克曼窗查表、瞬时包络权重归一化、零谐波软膝反馈限幅，以及省电 Eco 档最高 `3.88×` 提速）。右键菜单支持音高量化（**相对音程**或**锁定到调**主音与音阶；颗粒采样支持按槽设置**采样原音与微调**）、宿主 **节拍同步**（`1/1`–`1/32`）、颗粒冻结独有的 **湿声音色**，以及 **性能模式**（默认按设备硬件 **自动** 选档，亦可手动切换均衡 / 省电 Eco / 录音室 HQ）。按住 `Alt` 点击旋钮或数值框可直接键盘输入精确数值。
@@ -129,4 +104,4 @@ Pulvis 0.0.6 · [源码 ZIP](https://github.com/NJyutong/csmodular-pulvis/releas
 
 Copyright © 2026 Zhang Shengwei
 
-本项目基于 **[MIT 许可证](LICENSE)** 开源发布。颗粒合成引擎为原创 Csound 实现，未复制任何第三方 DSP 代码或音频素材；算法参考与许可记录见 [SOURCES.md](SOURCES.md)。
+本项目基于 **[MIT 许可证](LICENSE)** 开源发布。颗粒合成引擎为原创 Csound 实现，未复制第三方 DSP 代码或音频素材。现有 Pulvis 面板和 OLED 源码保留了 CsModular MIT 许可中的 Gleb Rogozinski 版权声明，见 [LICENSE](LICENSE)；其他来源说明见 [SOURCES.md](SOURCES.md)。

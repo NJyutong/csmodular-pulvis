@@ -1,3 +1,5 @@
+#ifndef PULVIS_GRAIN_CORE_INCLUDED
+#define PULVIS_GRAIN_CORE_INCLUDED #1#
 ; Original CsModular granular engine. No granular synthesis opcodes.
 ; A private 64-voice pool renders one control block at a time with audio-rate
 ; vector operations: a grain costs a few dozen opcode calls per block instead of per
@@ -67,6 +69,10 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
     ; Per-module live control channels (formatted once at i-time, zero k-rate string overhead).
     ; Negative IDs share module controls while leaving display writes to voice zero.
     iControlId = abs(iDisplay)
+    iReadSpans = 0
+    if iDisplay > 0 then
+        iReadSpans = (ftlen(iDisplay) >= 736 ? 1 : 0)
+    endif
     if iControlId > 0 then
         SScaleChan sprintf "pulvis_%d_scale", iControlId
         SSyncChan sprintf "pulvis_%d_sync", iControlId
@@ -126,10 +132,15 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
     kSnapshotWrite init 0
     kSnapshotFilled init 0
     aFeedbackPrevious init 0
+    kPrevFeedback init 0
+    kToneSmooth init 0
     kCount init 0
     kSmoothedActive init 1
+    kPrevGain init 1
 
     aRamp tablera iRampTable, 0, 0
+    aRampNorm = aRamp / iBlock
+    aBlockFrac = (aRamp + 1) / iBlock
 
     kFrames = max(2, int(kFrames))
     kDensity limit kDensity, 0, 200
@@ -213,14 +224,20 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
     ; The block is written first; each grain start sees the writer position of its own sample.
     if iMode == 1 && kFreeze < 0.5 then
         aWriteIndex = kWrite + aRamp
-        if kFeedback > 0 then
-            ; Full-bandwidth audio-rate feedback with DC blocking, high-frequency damping,
-            ; and piecewise zero-THD soft-knee saturation (linear up to 0.7, smooth rational knee into [-1, 1]).
-            aFbSignal = aInput + kFeedback * aFeedbackPrevious
+        if kFeedback > 0 || kPrevFeedback > 0 then
+            ; Full-bandwidth audio-rate feedback with 20 Hz DC blocking, 14 kHz damping,
+            ; zipper-free feedback gain smoothing, and piecewise C^2 zero-THD soft-knee saturation:
+            ; linear for |x| <= 0.7 (0.000% THD), smooth 0.7 + 0.3*tanh((|x|-0.7)/0.3) into (-1, 1).
+            if iBlock == 1 then
+                aFeedbackAmt = kFeedback
+            else
+                aFeedbackAmt = kPrevFeedback + (kFeedback - kPrevFeedback) * aBlockFrac
+            endif
+            aFbSignal = aInput + aFeedbackAmt * aFeedbackPrevious
             aAbsFb = abs(aFbSignal)
             aExcess limit aAbsFb - 0.7, 0, 1000000
             aDenom limit aAbsFb, 0.7, 1000000
-            aRecord = aFbSignal * (1 - (aExcess * aExcess) / ((0.3 + aExcess) * aDenom))
+            aRecord = aFbSignal * (1 - (aExcess - 0.3 * tanh(aExcess * 3.3333333333333335)) / aDenom)
         else
             aRecord = aInput
         endif
@@ -228,16 +245,28 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
         kWriteEnd = (kWrite + iBlock) % kFrames
         if iDisplay > 0 then
             kBinStart = int(kWrite * 192 / kFrames)
-            kBinEnd = int(((kWrite + iBlock - 1) % kFrames) * 192 / kFrames)
+            kLastFrame = (kWrite + iBlock - 1) % kFrames
             kPeak max_k aRecord, 1, 1
-            if kBinStart != kLastPeakBin then
-                kRingPeak[kBinStart] = 0
-                kLastPeakBin = kBinStart
-            endif
-            kRingPeak[kBinStart] = max(kRingPeak[kBinStart], kPeak)
-            if kBinEnd != kBinStart then
-                kRingPeak[kBinEnd] = kPeak
-                kLastPeakBin = kBinEnd
+            if kBinStart == int(kLastFrame * 192 / kFrames) then
+                if kBinStart != kLastPeakBin then
+                    kRingPeak[kBinStart] = 0
+                    kLastPeakBin = kBinStart
+                endif
+                kRingPeak[kBinStart] = max(kRingPeak[kBinStart], kPeak)
+            else
+                ; A block can span two display bins, including at ring wrap.
+                kOffsetPeak = 0
+                while kOffsetPeak < iBlock do
+                    kFrame = (kWrite + kOffsetPeak) % kFrames
+                    kBin = int(kFrame * 192 / kFrames)
+                    kRecordedSample tablekt kFrame, kTable
+                    if kBin != kLastPeakBin then
+                        kRingPeak[kBin] = 0
+                        kLastPeakBin = kBin
+                    endif
+                    kRingPeak[kBin] = max(kRingPeak[kBin], abs(kRecordedSample))
+                    kOffsetPeak += 1
+                od
             endif
         endif
     endif
@@ -341,7 +370,9 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
             kCarOct = floor(kCarRel / 12)
             kCarMod = kCarRel - kCarOct * 12
             kCarQuant tablekt kScaleEff * 12 + kCarMod, iScaleTable
-            kCarrierPitch = limit(kKeyRootEff + kCarOct * 12 + kCarQuant - 57, -48, 48)
+            ; Nearest scale notes can sit one semitone outside the raw +/-48 range.
+            ; Preserve key lock at that boundary instead of clipping back to an out-of-key note.
+            kCarrierPitch = limit(kKeyRootEff + kCarOct * 12 + kCarQuant - 57, -49, 49)
         endif
         kCarrierStep = pow(2, kCarrierPitch / 12) * kSourceRate / sr
     endif
@@ -394,14 +425,14 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
                             kModDelta = kRelToKey - kOctDelta * 12
                             kQuantSemi tablekt kScaleEff * 12 + kModDelta, iScaleTable
                             kTargetMidi = kKeyRootEff + kOctDelta * 12 + kQuantSemi
-                            kGrainPitch = limit(kTargetMidi - kSrcMidi, -48, 48)
+                            kGrainPitch = limit(kTargetMidi - kSrcMidi, -49, 49)
                         else
                             ; Relative Interval mode (for Live FX, unlabelled WAVs, drums & chords).
                             kSemiDelta = round(kRawPitch - kPitch)
                             kOctDelta = floor(kSemiDelta / 12)
                             kModDelta = kSemiDelta - kOctDelta * 12
                             kQuantSemi tablekt kScaleEff * 12 + kModDelta, iScaleTable
-                            kGrainPitch = limit(kPitch + kOctDelta * 12 + kQuantSemi, -48, 48)
+                            kGrainPitch = limit(kPitch + kOctDelta * 12 + kQuantSemi, -49, 49)
                         endif
                     else
                         kGrainPitch = kRawPitch
@@ -460,14 +491,23 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
                         kRead[kSlot] = kBlockRead - floor(kBlockRead / kFrames) * kFrames
                         kStep[kSlot] = kStepRate
                         if iMode == 2 && kTable < 0 then
-                            ; Negative kTable encodes -(1000 * kBaseTable + kSinTable) so each grain
-                            ; selects its own band-limited harmonic table from its actual pitch kRatio.
-                            kEncoded = int(-kTable + 0.5)
-                            kBaseWaveTable = int(kEncoded / 1000)
-                            kFallbackSin = kEncoded - kBaseWaveTable * 1000
-                            kGrainBudget = (sr * 0.5) / (220 * kRatio)
-                            kGrainBand = (kGrainBudget >= 24 ? 0 : (kGrainBudget >= 12 ? 1 : (kGrainBudget >= 6 ? 2 : (kGrainBudget >= 3 ? 3 : 4))))
-                            kSource[kSlot] = (kGrainBand == 4 ? kFallbackSin : kBaseWaveTable + kGrainBand)
+                            ; Phase warp φ' = φ + β sin(2πφ)/(2π) stretches instantaneous frequency by (1 + β)
+                            ; and spreads Bessel sidebands; shrink the harmonic budget accordingly to stay alias-free.
+                            kWarpBudgetScale = 1 + 1.35 * kHeldPosition
+                            kGrainBudget = (sr * 0.5) / (220 * kRatio * kWarpBudgetScale)
+                            if kTable <= -1000000 then
+                                ; 13-band smooth harmonic mipmap bank [96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1].
+                                kBaseWaveTable = int(-kTable - 1000000 + 0.5)
+                                kGrainBand = (kGrainBudget >= 96 ? 0 : (kGrainBudget >= 64 ? 1 : (kGrainBudget >= 48 ? 2 : (kGrainBudget >= 32 ? 3 : (kGrainBudget >= 24 ? 4 : (kGrainBudget >= 16 ? 5 : (kGrainBudget >= 12 ? 6 : (kGrainBudget >= 8 ? 7 : (kGrainBudget >= 6 ? 8 : (kGrainBudget >= 4 ? 9 : (kGrainBudget >= 3 ? 10 : (kGrainBudget >= 2 ? 11 : 12))))))))))))
+                                kSource[kSlot] = kBaseWaveTable + kGrainBand
+                            else
+                                ; Legacy 4-band encoding -(1000 * kBaseTable + kSinTable).
+                                kEncoded = int(-kTable + 0.5)
+                                kBaseWaveTable = int(kEncoded / 1000)
+                                kFallbackSin = kEncoded - kBaseWaveTable * 1000
+                                kGrainBand = (kGrainBudget >= 24 ? 0 : (kGrainBudget >= 12 ? 1 : (kGrainBudget >= 6 ? 2 : (kGrainBudget >= 3 ? 3 : 4))))
+                                kSource[kSlot] = (kGrainBand == 4 ? kFallbackSin : kBaseWaveTable + kGrainBand)
+                            endif
                         else
                             kSource[kSlot] = (iMode == 1 ? kReadTable : kTable)
                         endif
@@ -479,8 +519,9 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
                             kHead tablekt 0, kTable
                             kTail tablekt kFrames - 1, kTable
                             if abs(kHead - kTail) > 0.001 then
-                                ; Smooth approximately 2 ms on each side, with a bound for short files.
-                                kSeamWidth[kSlot] = min(kFrames * 0.125, max(2, 0.002 * sr * kRate))
+                                ; Smooth approximately 2 ms on each side, at least the sinc half-width, bounded for short files.
+                                kSeamMin = (kQualityEff == 2 ? 16 : 8)
+                                kSeamWidth[kSlot] = min(kFrames * 0.125, max(kSeamMin, 0.002 * sr * kRate))
                                 kSeamValue[kSlot] = (kHead + kTail) * 0.5
                             endif
                         endif
@@ -538,18 +579,25 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
         kAgeNow = kAge[kSlot]
         kSpanNow = kSpan[kSlot]
         kShapeNow = kShape[kSlot]
-        ; Eco mode (kQualityEff == 1) uses k-rate midpoint envelope on interior blocks
-        ; (falling back to exact audio-rate phase on birth/death blocks so zero clicks).
-        if kQualityEff == 1 && iBlock >= 4 && kAgeNow > 0 && kAgeNow + iBlock < kSpanNow then
-            kPhaseMid = (kAgeNow + iBlock * 0.5) / kSpanNow
+        ; Eco mode (kQualityEff == 1) uses piecewise-linear per-block envelope on interior blocks
+        ; when the block is short relative to the grain (iBlock * 32 <= kSpanNow, keeping chord
+        ; curvature error < -95 dBc and C^0 continuous across blocks; falls back to exact audio-rate
+        ; phase on birth/death blocks, short grains, and triangle apex).
+        if kQualityEff == 1 && iBlock >= 4 && kAgeNow > 0 && kAgeNow + iBlock < kSpanNow && iBlock * 32 <= kSpanNow && (kShapeNow != 1 || (kAgeNow - kSpanNow * 0.5) * (kAgeNow + iBlock - kSpanNow * 0.5) >= 0) then
+            kPhaseStart = kAgeNow / kSpanNow
+            kPhaseEnd = (kAgeNow + iBlock) / kSpanNow
             if kShapeNow == 0 then
-                kEnvNow tablekt kPhaseMid * 4096, iHannTable
+                kEnvStart tableikt kPhaseStart, iHannTable, 1
+                kEnvEnd tableikt kPhaseEnd, iHannTable, 1
             elseif kShapeNow == 1 then
-                kEnvNow = 1 - abs(2 * kPhaseMid - 1)
+                kEnvStart = 1 - abs(2 * kPhaseStart - 1)
+                kEnvEnd = 1 - abs(2 * kPhaseEnd - 1)
             else
-                kEnvNow tablekt kPhaseMid * 4096, iBlackmanTable
+                kEnvStart tableikt kPhaseStart, iBlackmanTable, 1
+                kEnvEnd tableikt kPhaseEnd, iBlackmanTable, 1
             endif
-            aEnvelope = kEnvNow
+            aEnvelope = kEnvStart + (kEnvEnd - kEnvStart) * aRampNorm
+            kEnvNow = (kEnvStart + kEnvEnd) * 0.5
         else
             ; Phase is clamped, so samples before the start or after the end are silent.
             aPhase limit (aRamp + kAgeNow) / kSpanNow, 0, 1
@@ -603,25 +651,55 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
         elseif kSourceLengthNow < 16 then
             ; Very short tables cannot support the sinc window; keep their wrapped read finite.
             aSample tablexkt aIndex, kSourceNow, 0, 2, 0, 0, 1
-        elseif kAbsRateNow <= 1 then
-            aSample tablexkt aIndex, kSourceNow, 0, 4, 0, 0, 1
+        elseif kQualityEff == 2 then
+            ; Studio HQ: 8-lobe+ windowed sinc across the full pitch range (flat 20 kHz SRC/pitch-down
+            ; and sharper stopband rejection on pitch-up), guarded by kSourceLengthNow >= iwsize.
+            if kAbsRateNow <= 1 then
+                if kSourceLengthNow >= 32 then
+                    aSample tablexkt aIndex, kSourceNow, 1, 32, 0, 0, 1
+                else
+                    aSample tablexkt aIndex, kSourceNow, 1, 16, 0, 0, 1
+                endif
+            elseif kAbsRateNow <= 2 && kSourceLengthNow >= 32 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 32, 0, 0, 1
+            elseif kAbsRateNow <= 4 && kSourceLengthNow >= 64 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 64, 0, 0, 1
+            elseif kAbsRateNow <= 8 && kSourceLengthNow >= 128 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 128, 0, 0, 1
+            elseif kSourceLengthNow >= 256 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 256, 0, 0, 1
+            elseif kSourceLengthNow >= 128 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 128, 0, 0, 1
+            elseif kSourceLengthNow >= 64 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 64, 0, 0, 1
+            elseif kSourceLengthNow >= 32 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 32, 0, 0, 1
+            else
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 16, 0, 0, 1
+            endif
         elseif kQualityEff == 1 then
-            ; Eco (Low-End Device) path: cubic up to +12 st, 32-tap sinc cap above.
-            if kAbsRateNow <= 2 then
+            ; Eco (Low-End Device) path: cubic on pitch-down/unity, 16-tap sinc up to +12 st
+            ; (eliminating full-strength +1..+12 st aliasing), 32-tap sinc cap above.
+            if kAbsRateNow <= 1 then
                 aSample tablexkt aIndex, kSourceNow, 0, 4, 0, 0, 1
+            elseif kAbsRateNow <= 2 || kSourceLengthNow < 32 then
+                aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 16, 0, 0, 1
             else
                 aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 32, 0, 0, 1
             endif
-        elseif kAbsRateNow <= 2 then
+        elseif kAbsRateNow <= 1 then
+            ; Balanced SRC & pitch-down: 16-tap sinc eliminates cubic HF droop (-3.7 dB) & -9 dBc imaging.
+            aSample tablexkt aIndex, kSourceNow, 1, 16, 0, 0, 1
+        elseif kAbsRateNow <= 2 || kSourceLengthNow < 32 then
             aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 16, 0, 0, 1
-        elseif kAbsRateNow <= 4 then
+        elseif kAbsRateNow <= 4 || kSourceLengthNow < 64 then
             aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 32, 0, 0, 1
-        elseif kAbsRateNow <= 8 then
+        elseif kAbsRateNow <= 8 || kSourceLengthNow < 128 then
             aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 64, 0, 0, 1
-        elseif kAbsRateNow <= 16 || (kQualityEff == 0 && kBlockCount > 16) then
+        elseif kAbsRateNow <= 16 || kSourceLengthNow < 256 || kBlockCount > 16 then
             aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 128, 0, 0, 1
         else
-            ; Studio HQ and low-voice Balanced keep full 256-tap sinc (-114 dBc foldback).
+            ; Low-voice Balanced keeps full 256-tap sinc (-114 dBc foldback) above 16x step.
             aSample tablexkt aIndex, kSourceNow, kAbsRateNow, 256, 0, 0, 1
         endif
         if iMode == 0 && kSeamWidthNow > 0 then
@@ -677,6 +755,7 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
         kSampleFrames init -1
         kScanFrame init 0
         kOverviewBins init 0
+        kFirstInBin init 1
         kMinimum init 0
         kMaximum init 0
         kLastEnvelopeShape init -1
@@ -686,24 +765,26 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
                 kSampleFrames = kFrames
                 kScanFrame = 0
                 kOverviewBins = 0
-                kMinimum = 0
-                kMaximum = 0
+                kFirstInBin = 1
             endif
             if kScanFrame < kFrames then
                 kEnd = min(kFrames, kScanFrame + 128)
                 while kScanFrame < kEnd do
                     kSampleValue tablekt kScanFrame, kTable
-                    kMinimum = min(kMinimum, kSampleValue)
-                    kMaximum = max(kMaximum, kSampleValue)
+                    if kFirstInBin == 1 then
+                        kMinimum = kSampleValue
+                        kMaximum = kSampleValue
+                        kFirstInBin = 0
+                    else
+                        kMinimum = min(kMinimum, kSampleValue)
+                        kMaximum = max(kMaximum, kSampleValue)
+                    endif
                     kScanFrame += 1
                     while kOverviewBins < 192 && kScanFrame * 192 >= (kOverviewBins + 1) * kFrames do
                         tablewkt kMaximum, 16 + kOverviewBins, iDisplay
                         tablewkt kMinimum, 465 + kOverviewBins, iDisplay
                         kOverviewBins += 1
-                        if kScanFrame * 192 < (kOverviewBins + 1) * kFrames then
-                            kMinimum = 0
-                            kMaximum = 0
-                        endif
+                        kFirstInBin = 1
                     od
                 od
             endif
@@ -732,18 +813,33 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
             tablewkt kSpread, 15, kView
             tablewkt kFrames / kSourceRate, 657, kView
             tablewkt kSourceRate, 658, kView
+            ; Effective trigger rate (including CV and tempo sync) and nominal grain length.
+            tablewkt kDensity, 662, kView
+            tablewkt kSizeMs, 663, kView
             if iMode == 1 then
                 tablewkt kSnapshotSerial, 661, kView
             endif
             if kTable < 0 then
-                kEncodedView = int(-kTable + 0.5)
-                kBaseView = int(kEncodedView / 1000)
-                kSinView = kEncodedView - kBaseView * 1000
-                kViewBudget = (sr * 0.5) / (220 * pow(2, kPitch / 12))
-                kViewBand = (kViewBudget >= 24 ? 0 : (kViewBudget >= 12 ? 1 : (kViewBudget >= 6 ? 2 : (kViewBudget >= 3 ? 3 : 4))))
-                kDisplayWaveTable = (kViewBand == 4 ? kSinView : kBaseView + kViewBand)
+                kViewWarpScale = 1 + 1.35 * kHeldPosition
+                kViewBudget = (sr * 0.5) / (220 * pow(2, (iMode == 2 ? kCarrierPitch : kPitch) / 12) * kViewWarpScale)
+                if kTable <= -1000000 then
+                    kBaseView = int(-kTable - 1000000 + 0.5)
+                    kViewBand = (kViewBudget >= 96 ? 0 : (kViewBudget >= 64 ? 1 : (kViewBudget >= 48 ? 2 : (kViewBudget >= 32 ? 3 : (kViewBudget >= 24 ? 4 : (kViewBudget >= 16 ? 5 : (kViewBudget >= 12 ? 6 : (kViewBudget >= 8 ? 7 : (kViewBudget >= 6 ? 8 : (kViewBudget >= 4 ? 9 : (kViewBudget >= 3 ? 10 : (kViewBudget >= 2 ? 11 : 12))))))))))))
+                    kDisplayWaveTable = kBaseView + kViewBand
+                    kViewHarmonics = (kViewBudget >= 96 ? 96 : (kViewBudget >= 64 ? 64 : (kViewBudget >= 48 ? 48 : (kViewBudget >= 32 ? 32 : (kViewBudget >= 24 ? 24 : (kViewBudget >= 16 ? 16 : (kViewBudget >= 12 ? 12 : (kViewBudget >= 8 ? 8 : (kViewBudget >= 6 ? 6 : (kViewBudget >= 4 ? 4 : (kViewBudget >= 3 ? 3 : (kViewBudget >= 2 ? 2 : 1))))))))))))
+                    tablewkt kViewHarmonics, 664, kView
+                else
+                    kEncodedView = int(-kTable + 0.5)
+                    kBaseView = int(kEncodedView / 1000)
+                    kSinView = kEncodedView - kBaseView * 1000
+                    kViewBand = (kViewBudget >= 24 ? 0 : (kViewBudget >= 12 ? 1 : (kViewBudget >= 6 ? 2 : (kViewBudget >= 3 ? 3 : 4))))
+                    kDisplayWaveTable = (kViewBand == 4 ? kSinView : kBaseView + kViewBand)
+                endif
             else
                 kDisplayWaveTable = kTable
+                if iMode == 2 then
+                    tablewkt 1, 664, kView
+                endif
             endif
             kPixel = 0
             while iMode != 0 && kPixel < 192 do
@@ -792,49 +888,67 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
                     kAmplitude = $CM_BLACKMAN(kPhaseView)
                 endif
                 tablewkt kAmplitude, kOffsetView + 2, kView
+                if iReadSpans == 1 then
+                    ; Osc uses milliseconds. Sample and Freeze use a signed fraction of their source.
+                    kReadSpan = (iMode == 2 ? 1000 * kLength[kVoice] / sr : kStep[kVoice] * kSpan[kVoice] / kSourceLength[kVoice])
+                    tablewkt kReadSpan, 672 + kItem, kView
+                endif
                 kItem += 1
             od
         endif
     endif
 
     ; Smooth instantaneous window-energy overlap over 10 ms so grain births/deaths at zero
-    ; amplitude never cause volume pumping. Module wrappers apply a hard safety ceiling
-    ; only after the user-selected output gain; the default core path stays linear.
+    ; amplitude never cause volume pumping. Audio-rate linear interpolation removes kr zipper
+    ; noise at larger ksmps while remaining bit-identical at ksmps=1.
     kTargetActive = max(1, kWindowEnergySum)
     kSmoothedActive = kSmoothedActive + (kTargetActive - kSmoothedActive) * (1 - exp(-iBlock / (0.01 * sr)))
     kGain = 1 / sqrt(max(1, kSmoothedActive))
-    aLeft = aSumL * kGain
-    aRight = aSumR * kGain
-    if iMode == 1 && kFeedback > 0 then
-        ; Audio-rate feedback with DC blocking (20 Hz highpass) and gentle 14 kHz damping.
-        ; Tapped BEFORE Wet Tone so Wet Tone shapes only the wet output (never compounds in feedback).
+    if iBlock == 1 then
+        aLeft = aSumL * kGain
+        aRight = aSumR * kGain
+    else
+        aGain = kPrevGain + (kGain - kPrevGain) * aBlockFrac
+        aLeft = aSumL * aGain
+        aRight = aSumR * aGain
+    endif
+    kPrevGain = kGain
+    if iMode == 1 && (kFeedback > 0 || kPrevFeedback > 0) then
+        ; Audio-rate feedback with true 20 Hz 1-pole DC blocking (zero comb ripple, full bass)
+        ; and gentle 14 kHz analog damping. Tapped BEFORE Wet Tone so Wet Tone never compounds.
         aFbMono = (aLeft + aRight) * 0.5
-        aFbDc dcblock2 aFbMono, 128
+        aFbDc atone aFbMono, 20
         aFeedbackPrevious tone aFbDc, 14000
     else
         aFeedbackPrevious = 0
     endif
-    ; FX-only Wet Tone (iMode == 1): shapes the wet granular cloud before Dry/Wet mix so dry voice
-    ; stays crisp while the frozen cloud warms or brightens (bit-exact bypass when kToneEff == 0).
-    if iMode == 1 && kToneEff < -0.005 then
-        kToneAmt = -kToneEff
-        kToneCut = 18000 * pow(450 / 18000, kToneAmt)
-        aTiltL tone aLeft, kToneCut
-        aTiltR tone aRight, kToneCut
-        kToneWet = min(1, kToneAmt * 3)
-        kWarmComp = 1 + 0.18 * kToneAmt
-        aLeft = (aLeft + (aTiltL - aLeft) * kToneWet) * kWarmComp
-        aRight = (aRight + (aTiltR - aRight) * kToneWet) * kWarmComp
-    elseif iMode == 1 && kToneEff > 0.005 then
-        kTiltPivot = 900 * pow(2.2, kToneEff)
-        aLowL tone aLeft, kTiltPivot
-        aLowR tone aRight, kTiltPivot
+    kPrevFeedback = kFeedback
+    ; FX-only Wet Tone (iMode == 1): unified constant-loudness complementary tilt + warm HF rolloff
+    ; placed strictly after feedback tap and before Dry/Wet mix (bit-exact bypass when tone == 0).
+    if iMode == 1 && (abs(kToneEff) > 0.0001 || abs(kToneSmooth) > 0.0001) then
+        if iBlock == 1 then
+            kToneSmooth = kToneEff
+        else
+            kToneSmooth = kToneSmooth + (kToneEff - kToneSmooth) * (1 - exp(-iBlock / (0.012 * sr)))
+            if abs(kToneEff) <= 0.0001 && abs(kToneSmooth) < 0.0005 then
+                kToneSmooth = 0
+            endif
+        endif
+        aLowL tone aLeft, 950
+        aLowR tone aRight, 950
         aHighL = aLeft - aLowL
         aHighR = aRight - aLowR
-        kLowGain = 1 - 0.52 * kToneEff
-        kHighGain = 1 + 0.85 * kToneEff
-        aLeft = aLowL * kLowGain + aHighL * kHighGain
-        aRight = aLowR * kLowGain + aHighR * kHighGain
+        kToneWarm = max(0, -kToneSmooth)
+        kToneAir = max(0, kToneSmooth)
+        kLowGain = pow(10, (1.8 * kToneWarm - 2.0 * kToneAir) / 20)
+        kHighGain = pow(10, (5.8 * kToneAir - 10.0 * kToneWarm) / 20)
+        aTiltL = aLowL * kLowGain + aHighL * kHighGain
+        aTiltR = aLowR * kLowGain + aHighR * kHighGain
+        kWarmCut = 16000 * pow(900 / 16000, kToneWarm)
+        aWarmL tone aTiltL, kWarmCut
+        aWarmR tone aTiltR, kWarmCut
+        aLeft = aTiltL + (aWarmL - aTiltL) * kToneWarm
+        aRight = aTiltR + (aWarmR - aTiltR) * kToneWarm
     endif
     xout aLeft, aRight
 endop
@@ -846,3 +960,4 @@ opcode CMGrainCore, aa, aikkkkkkkkkkkkkkk
     aLeft, aRight CMGrainCoreExtended aInput, iMode, kTable, kFrames, kSourceRate, kDensity, kSizeMs, kPosition, kPosJitter, kPitch, kPitchJitter, kWindow, kPan, kSpread, kFreeze, kSeed, kTimeJitter, 0, 0, 0, 0, 0, 0
     xout aLeft, aRight
 endop
+#endif

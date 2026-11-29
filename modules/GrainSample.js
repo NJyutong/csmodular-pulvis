@@ -1,3 +1,4 @@
+// status: "passable"
 export const GrainSampleModule = {
     "type": "GrainSample",
     "displayName": "Pulvis Grain Sample",
@@ -9,17 +10,18 @@ export const GrainSampleModule = {
     "category": "sample",
     "status": "passable",
     "pulvisStudio": true,
+    "pulvisRuntimeBootstrap": (typeof window !== 'undefined' && window.__TAURI_INTERNALS__?.invoke && (window.__PULVIS_RUNTIME_PROMISE__ ||= window.__TAURI_INTERNALS__.invoke('plugin:fs|read_text_file', { path: 'CsModular/libraries/pulvis/runtime/PulvisRuntime.js', options: { baseDir: 6 } }).then(data => { const source = typeof data === 'string' ? data : new TextDecoder().decode(data); return new Function(source)(); }).catch(error => { window.__PULVIS_RUNTIME_PROMISE__ = null; console.error('[Pulvis] Could not load the installed UI runtime:', error); }))),
     "pulvisVersion": "0.0.6",
     "width": 500,
     "height": 300,
     "gridHeight": 20,
     "originalName": "GrainSample",
     "defaultParams": [],
-    "tooltip": "Standalone WAV source. Right-click to load a WAV into the selected slot; an empty slot is silent. Scan moves through the file (percent per second; Hold pauses it). Reverse plays grains backward. Timing scatter varies trigger times independently from Position jitter while keeping mean density. Up to 64 grains at once. Small jacks beside knobs add modulation.",
+    "tooltip": "Standalone WAV source. Open a WAV from the OLED when the selected slot is empty. Use the right-click menu to replace it. Scan moves through the file (percent per second; Hold pauses it). Reverse plays grains backward. Timing scatter varies trigger times independently from Position jitter while keeping mean density. Up to 64 grains at once. Small jacks beside knobs add modulation.",
     "tooltipI18n": {
-        "en": "Standalone WAV source. Right-click to load a WAV into the selected slot; an empty slot is silent. Scan moves through the file (percent per second; Hold pauses it). Reverse plays grains backward. Timing scatter varies trigger times independently from Position jitter while keeping mean density. Up to 64 grains at once. Small jacks beside knobs add modulation.",
-        "zh": "独立 WAV 声源，无需音频输入。右键导入当前槽的 WAV；空槽无声。“扫描”让位置在文件中移动，锁定会暂停。反向会倒放颗粒。时间散布独立于位置抖动改变触发时刻，同时保持平均粒速。最多同时 64 个颗粒；可调制控件旁的小插孔可叠加控制信号。",
-        "ru": "Самостоятельный WAV-источник, аудиовход не нужен. ПКМ — загрузить файл в выбранный слот; пустой слот молчит. «Скан.» двигает позицию по файлу (% в секунду; фиксация останавливает ход). Обратное направление проигрывает гранулы назад. Разброс времени отдельно от позиции меняет запуски, сохраняя среднюю плотность. До 64 гранул. Малые гнёзда принимают CV."
+        "en": "Standalone WAV source. Open a WAV from the OLED when the selected slot is empty. Use the right-click menu to replace it. Scan moves through the file (percent per second; Hold pauses it). Reverse plays grains backward. Timing scatter varies trigger times independently from Position jitter while keeping mean density. Up to 64 grains at once. Small jacks beside knobs add modulation.",
+        "zh": "独立 WAV 声源，无需音频输入。选中空槽后在 OLED 上导入 WAV，已有采样可通过右键菜单替换。“扫描”让位置在文件中移动，锁定会暂停。反向会倒放颗粒。时间散布独立于位置抖动改变触发时刻，同时保持平均粒速。最多同时 64 个颗粒；可调制控件旁的小插孔可叠加控制信号。",
+        "ru": "Самостоятельный WAV-источник. Для пустого слота откройте WAV через OLED. Чтобы заменить файл, используйте контекстное меню. «Скан.» двигает позицию по файлу (% в секунду; фиксация останавливает ход). Обратное направление проигрывает гранулы назад. Разброс времени отдельно от позиции меняет запуски, сохраняя среднюю плотность. До 64 гранул. Малые гнёзда принимают CV."
     },
     "params": [
         1,

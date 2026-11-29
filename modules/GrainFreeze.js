@@ -1,3 +1,4 @@
+// status: "passable"
 export const GrainFreezeModule = {
     "type": "GrainFreeze",
     "displayName": "Pulvis Grain Freeze",
@@ -9,6 +10,7 @@ export const GrainFreezeModule = {
     "category": "fx",
     "status": "passable",
     "pulvisStudio": true,
+    "pulvisRuntimeBootstrap": (typeof window !== 'undefined' && window.__TAURI_INTERNALS__?.invoke && (window.__PULVIS_RUNTIME_PROMISE__ ||= window.__TAURI_INTERNALS__.invoke('plugin:fs|read_text_file', { path: 'CsModular/libraries/pulvis/runtime/PulvisRuntime.js', options: { baseDir: 6 } }).then(data => { const source = typeof data === 'string' ? data : new TextDecoder().decode(data); return new Function(source)(); }).catch(error => { window.__PULVIS_RUNTIME_PROMISE__ = null; console.error('[Pulvis] Could not load the installed UI runtime:', error); }))),
     "pulvisVersion": "0.0.6",
     "width": 500,
     "height": 300,

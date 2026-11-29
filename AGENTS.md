@@ -1,6 +1,6 @@
 # 颗粒插件 AI 工作规范
 
-权威源码位于 `E:\paper\csmodular-pulvis`（仓库原名 `csmodular-granular`）。CsModular 宿主由上游维护。在宿主接口与兼容检查中参考其 `AGENTS.md`、`docs/PROJECT_STRUCTURE.md` 和实际源码。安装、构建和端到端检查在独立测试宿主上执行。将插件变更及 `integration/csmodular.patch` 提交到插件仓。改动前阅读 `README.md`、`SOURCES.md`、`docs/TESTING.md` 和 [构建说明](docs/BUILDING.md)。
+权威源码位于 `E:\paper\csmodular-pulvis-pro`（仓库原名 `csmodular-granular`）。CsModular 宿主由上游维护。在宿主接口与兼容检查中参考其 `AGENTS.md`、`docs/PROJECT_STRUCTURE.md` 和实际源码。安装、构建和端到端检查在独立测试宿主上执行。将插件变更及 `integration/csmodular-v020.patch` 提交到插件仓。改动前阅读 `README.md`、`SOURCES.md`、`docs/TESTING.md` 和 [构建说明](docs/BUILDING.md)。
 
 根目录 README 面向安装和使用产品的最终用户。说明怎么安装、开始播放、连接模块和处理常见问题；开发环境、仓库路径、构建测试命令及协作规则放在技术文档中。面板的音源与左声道频谱通过模块右键菜单切换，标题栏右上角留空。
 
@@ -10,8 +10,8 @@
 
 - DSP、颗粒调度/播放/窗函数/重叠混音/环形缓冲全部使用 Csound。
 - JavaScript ES modules 负责模块定义、生成/安装脚本、WAV 选择/头部校验/传入 Csound VFS、UI 和自动化检查。Rust 仅属于桌面壳；任何其他语言都不实现颗粒音频算法。
-- 用户指南为英语、简体中文和俄语；Pulvis 面板与模块右键菜单按浏览器/系统语言或用户在模块右键菜单中的手动选择切换 `en`、`zh` 或 `ru`（英语兜底），俄语独立于另外两种语言；宿主主模块浏览器（`ContextMenu`）刻意保持英语（`Pulvis`、`Pulvis Grain Freeze`、`Pulvis Grain Osc`、`Pulvis Grain Sample`）。
-- 三个模块使用宽屏（`500 × 300`）哑光阳极石墨色双区硬件面板（宿主侧 `src/ui/PulvisPanel.js`），通过 Csound `giScope_*` / `giSpectrum_*` 显示实时波形与 2048 点汉宁窗 FFT 频谱，支持 32 色面板着色（含 hex/RGB/HSL）及 `↺ Follow theme` 一键复位，不内置任何演示 WAV 文件。
+- 用户指南为英语、简体中文和俄语；由于 CsModular 宿主界面仅支持英语，Pulvis 面板与模块右键菜单默认英语，并可由用户手动切换为 `zh` 或 `ru`；俄语独立于另外两种语言。宿主主模块浏览器（`ContextMenu`）刻意保持英语（`Pulvis`、`Pulvis Grain Freeze`、`Pulvis Grain Osc`、`Pulvis Grain Sample`）。
+- 三个模块使用宽屏（`500 × 300`）哑光阳极石墨色双区硬件面板。面板源码位于插件 `runtime-src/ui/PulvisPanel.js`，随 `runtime/PulvisRuntime.js` 安装到当前用户的模块库；桌面安装不写宿主文件。仅开发用源码集成补丁包含宿主侧副本。面板通过 Csound `giScope_*` / `giSpectrum_*` 显示实时波形与 2048 点汉宁窗 FFT 频谱，支持 32 色面板着色（含 hex/RGB/HSL）及 `↺ Follow theme` 一键复位，不内置任何演示 WAV 文件。
 
 ## 不可违反的 DSP 和许可规则
 
@@ -28,8 +28,8 @@ GPL 或许可不明代码只用于理解架构，禁止复制、翻译代码和�
 - `modules/GrainSample.js/.txt`：Csound 文件表源模块 UI/包装。
 - `modules/GrainOsc.js/.txt`：周期波表源模块 UI/包装。
 - `scripts/build-modules.mjs`：生成上面配对文件、索引、demo。
-- `scripts/install.mjs`：检查/应用宿主补丁、同步文件、注册模块库。
-- `integration/csmodular.patch`：可在宿主基线重放的集成 patch（含 `PulvisPanel.js`、HiDPI 画布与叠层对齐、圆角语言菜单、色板复位、实时示波器/频谱表及 WAV 导入）。
+- `scripts/install.mjs`：仅用于隔离宿主源码检出的开发集成；检查/应用补丁并同步开发文件。桌面安装器走用户库路径。
+- `integration/csmodular-v020.patch`：仅供源码开发/测试使用的宿主集成补丁（含宿主侧 `PulvisPanel.js`、HiDPI 画布与叠层对齐、圆角语言菜单、色板复位、实时示波器/频谱表及 WAV 导入）；桌面安装不会应用它。
 - `integration/wav-session-compat.patch`：面向已含早期 WAV 会话集成宿主的兼容补丁。
 - `installer/`：Windows Inno Setup 与 Linux Tauri 桌面安装器源码。
 - `assets/`：Pulvis 图标源图与生成产物（`pulvis-icon.png`、`pulvis-social-preview.png` 等）。

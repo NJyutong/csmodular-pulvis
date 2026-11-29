@@ -14,50 +14,24 @@
 
 ## Installation
 
-First download and install the **CsModular 0.1.5** host. Click the image to open its GitHub repository.
+The installer checks for CsModular 0.2.0 and places Pulvis in the current user's Documents library. The package includes the existing Pulvis panel, OLED, module-menu runtime, and a user-library Sample WAV loader; none require editing the CsModular application. The runtime also preloads the host's pinned Csound module while you work, reducing first-play delay; slow or blocked network access can still affect a cold start. Synthetic WAV output passed browser DSP checks against Csound 6.18.7 and 7.0.0-beta33. See [integration and acceptance status](docs/INTEGRATION.md) for the remaining clean-desktop checks.
+
+The existing GitHub v0.0.6 downloads predate the current source changes. Windows x64 and ARM64 installers were rebuilt locally for final validation; those test artifacts have not been published. See [Pulvis releases](https://github.com/NJyutong/csmodular-pulvis/releases) for published packages.
 
 <p align="center">
-  <a href="https://github.com/gleb812/csmodular"><img src="assets/downloads/csmodular-host.png" width="231" alt="Open the CsModular host repository on GitHub"></a>
+  <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a>
 </p>
 
-Close CsModular after installing the host, then choose the Pulvis installer for your system and processor.
+Install the official CsModular 0.2.0 desktop app first. When rebuilt Pulvis packages are published, choose Windows x64 or ARM64, macOS Apple Silicon or Intel, or Debian/Ubuntu `.deb`. The installer will accept only host version 0.2.0 and write to the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. The Pulvis UI and OLED load from this user library; desktop installation does not modify the CsModular app bundle, source, or global library index. A version mismatch offers **Download CsModular** or **Download Pulvis**.
 
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="Download Pulvis 0.0.6 · Windows x64"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Download Pulvis 0.0.6 · Windows ARM64"></a>
-</p>
+On a compatible installation, reopen CsModular and press **Space**. The module browser should list the three modules under **Pulvis**. Loading a module should also attach its existing Pulvis panel and OLED and add Pulvis display controls to the host's module context menu. Sample WAV transfer and synthesis are implemented in the package runtime; clean-desktop file-picker, visual, and device-output acceptance are still pending.
 
-Run the `.exe` and select the `libraries/pulvis` folder in your CsModular installation. Choose x64 for Intel or AMD PCs, or ARM64 for Windows on Arm.
-
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Download Pulvis 0.0.6 · macOS Apple Silicon"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Download Pulvis 0.0.6 · macOS Intel"></a>
-</p>
-
-Open the `.pkg` and follow the installer. Choose Apple Silicon for an M-series Mac or Intel for an Intel Mac.
-
-<p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Download Pulvis 0.0.6 · Linux amd64 .deb"></a>
-</p>
-
-On Debian or Ubuntu, run this command from the folder containing the download.
-
-```sh
-sudo apt install ./Pulvis-0.0.6-linux-x64.deb
-```
-
-Reopen CsModular and press **Space**. The module browser lists the three instruments under **Pulvis**.
-
-Pulvis 0.0.6 · [Source ZIP](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-source.zip) · [SHA-256 checksums](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/SHA256SUMS.txt)
+Pulvis 0.0.6 · [Release history and checksums](https://github.com/NJyutong/csmodular-pulvis/releases)
 
 <details>
-<summary>Custom paths, upgrades and removal</summary>
+<summary>Removal</summary>
 
-For a custom host location, run `pulvis-install /path/to/CsModular.app` on macOS or `pulvis-install /path/to/csmodular/libraries` on Linux.
-
-When upgrading from `granular`, the installer migrates the library to `pulvis`. Existing patches keep working.
-
-To uninstall, use **Installed apps** on Windows, `pulvis-install auto-uninstall` on macOS, or `sudo apt remove pulvis` on Linux.
+To uninstall, use **Installed apps** on Windows, run `sudo pulvis-install auto-uninstall` in macOS Terminal, or run `sudo apt remove pulvis` on Debian/Ubuntu.
 
 </details>
 
@@ -69,7 +43,7 @@ To uninstall, use **Installed apps** on Windows, `pulvis-install auto-uninstall`
 
 All three modules share an original 64-voice Csound granular engine with live oscilloscope and frequency spectrum displays, per-parameter CV modulation inputs, and three interface languages (English, Simplified Chinese, and Russian).
 
-During playback, Grain Osc shows its carrier and output waveform, Grain Freeze shows its recording or captured snapshot, and Grain Sample shows the selected WAV. The moving dots show where active grains are reading and how far they have travelled along the window curve.
+During playback, Grain Osc shows its carrier and output waveform, Grain Freeze shows its recording or captured snapshot, and Grain Sample shows the selected WAV. The left plot marks the position and source range of each active grain. Grain Osc shows active grain durations in the strip below its waveform.
 
 ## Quick Start
 
@@ -77,12 +51,13 @@ During playback, Grain Osc shows its carrier and output waveform, Grain Freeze s
 2. **Instant sound:** Add **Pulvis Grain Osc** and connect its `L` / `R` outputs to **Outs2** `L` / `R`. Lower the output volume and press **▶** to play.
 3. **Demo patch:** Load `pulvis-demo.json` (in CsModular's `patches` folder) to explore **Grain Osc → Grain Freeze → Outs2** alongside a ready-to-load **Grain Sample**.
 4. **Freezing live audio (Grain Freeze):** Connect any audio source to `Audio in`, let it record, switch `Freeze` from **Record** to **Freeze**, then click **Capture** and switch `Source` to **Snapshot** to play the captured texture. Switch back to **Record** to resume recording while the snapshot plays.
-5. **Using your own WAV files (Grain Sample):** Choose a slot (`#1`–`#8` on the display or the `Slot` knob), click the **Open WAV…** button on an empty slot (or right-click the module → **Load WAV → slot…**), and connect `L` / `R` to **Outs2**.
+5. **Using your own WAV files (Grain Sample):** Choose a slot (`#1`–`#8` on the display or the `Slot` knob), click **Open WAV…** on an empty slot, and connect `L` / `R` to **Outs2**. To replace a loaded sample, right-click the module and choose **Replace WAV in slot…**.
 
 ### Panel Menu (Right-Click Title Bar)
 
 - Right-click the module title and choose **Show left-channel spectrum**. Choose **Show source** to return to the oscillator waveform, the Freeze recording or snapshot, or the selected WAV. This changes only that module’s display.
-- **Language:** Switch all Pulvis panels and module menus between **English**, **简体中文**, **Русский**, or **System default** (saved on your device). The main CsModular module browser stays in English to match the host UI.
+- The right side of the OLED uses a fixed 500 ms scale. Density sets the gap between grain starts, Size sets the width of each window, and the two numbers show the interval and length in milliseconds. During playback the display uses the effective Csound values, including CV and tempo sync. Osc pitch changes the number of cycles shown in the same time span.
+- **Language:** Switch all Pulvis panels and module menus between **English**, **简体中文**, **Русский**, or **Default (English)** (saved on your device). The default matches CsModular's English-only host UI; the main module browser also stays in English.
 - **Panel color:** Tint any Pulvis module with 32 color presets, or click **↺ Follow theme** to restore the default matte graphite look.
 - **About:** View Pulvis version, website, copyright, and MIT license.
 - **0.0.6 Upgraded Engine & Options:** Fully upgraded Csound granular DSP core (unified 128-slot branchless voice pool, precomputed Hann/Blackman window tables, instantaneous envelope overlap normalization, soft-knee feedback saturation, and up to `3.88×` faster Eco CPU tier). Right-click to configure pitch quantization (**Relative interval** or **Lock to key** with root & scale; per-slot **Sample root + fine detune** on Grain Sample), **Tempo sync** to host BPM (`1/1`–`1/32`), **Wet tone** (Grain Freeze wet-only tilt), and **CPU mode** (**Auto** by device, or manual Balanced / Eco / Studio HQ). Hold `Alt` and click any knob or readout to type an exact value.
@@ -129,4 +104,4 @@ Small jacks beside knobs and selectors accept additive control-rate CV modulatio
 
 Copyright © 2026 Zhang Shengwei
 
-Pulvis is released under the **[MIT License](LICENSE)**. The granular synthesis engine is an original Csound implementation with no third-party DSP code or audio assets copied; see [SOURCES.md](SOURCES.md) for architectural references and license notes.
+Pulvis is released under the **[MIT License](LICENSE)**. The granular synthesis engine is an original Csound implementation with no third-party DSP code or audio assets copied. The existing Pulvis panel and OLED source retain the CsModular MIT attribution for Gleb Rogozinski in [LICENSE](LICENSE); see [SOURCES.md](SOURCES.md) for details.
