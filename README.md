@@ -16,7 +16,6 @@
 
 The installer checks for CsModular 0.2.0 and places Pulvis in the current user's Documents library. The package includes the existing Pulvis panel, OLED, module-menu runtime, and a user-library Sample WAV loader; none require editing the CsModular application. The runtime also preloads the host's pinned Csound module while you work, reducing first-play delay; slow or blocked network access can still affect a cold start.
 
-Pulvis 0.0.6 has been released. Download the installer for your platform from [Pulvis Releases](https://github.com/NJyutong/csmodular-pulvis/releases).
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a>
