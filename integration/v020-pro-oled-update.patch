@@ -1,0 +1,54 @@
+diff --git a/src/ui/PulvisPanel.js b/src/ui/PulvisPanel.js
+index 83a8014..6ef02f3 100644
+--- a/src/ui/PulvisPanel.js
++++ b/src/ui/PulvisPanel.js
+@@ -5,6 +5,8 @@ const UI_FONT = '"Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, Ari
+ const MONO_FONT = '"JetBrains Mono", "Cascadia Mono", "Consolas", "Segoe UI", monospace';
+ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+ const QUALITY_STORAGE_KEY = 'pulvis.quality';
++const SAMPLE_ROOT_MIN = 24;
++const SAMPLE_ROOT_MAX = 96;
+ const OSC_SCOPE_SECONDS = 0.018;
+ const GRAIN_WINDOW_MS = 500;
+ const TEMPO_DIVISIONS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8];
+@@ -138,7 +140,7 @@ function restoreEngineSettings(panel, settings) {
+     panel.pulvisSlotDetunes = {};
+     for (let slot = 1; slot <= 8; slot++) {
+         const root = settings.slotRoots?.[slot];
+-        if (Number.isInteger(root) && root >= 24 && root <= 96) panel.pulvisSlotRoots[slot] = root;
++        if (Number.isInteger(root) && root >= SAMPLE_ROOT_MIN && root <= SAMPLE_ROOT_MAX) panel.pulvisSlotRoots[slot] = root;
+         const cents = Math.round(bounded(settings.slotDetunes?.[slot], -50, 50));
+         if (cents) panel.pulvisSlotDetunes[slot] = cents;
+     }
+@@ -166,7 +168,7 @@ export function applyPulvisEngineOption(panel, key, value) {
+     else if (key === 'slotRoot') {
+         const slot = Math.max(1, Math.min(8, Math.round(readPanelVal(panel, 14, 1))));
+         panel.pulvisSlotRoots = panel.pulvisSlotRoots || {};
+-        panel.pulvisSlotRoots[slot] = num > 0 ? Math.max(24, Math.min(96, Math.round(num))) : 0;
++        panel.pulvisSlotRoots[slot] = num > 0 ? Math.max(SAMPLE_ROOT_MIN, Math.min(SAMPLE_ROOT_MAX, Math.round(num))) : 0;
+     } else if (key === 'slotDetune') {
+         const slot = Math.max(1, Math.min(8, Math.round(readPanelVal(panel, 14, 1))));
+         panel.pulvisSlotDetunes = panel.pulvisSlotDetunes || {};
+@@ -267,7 +269,7 @@ export function buildPulvisEngineMenu(system, panel, t) {
+     if (isSample) {
+         const slot = Math.max(1, Math.min(8, Math.round(readPanelVal(panel, 14, 1))));
+         const rootOpts = [[0, t({ en: 'Unset (Relative)', zh: '未指定（相对）', ru: 'Не задан (отн.)' })]];
+-        for (let midi = 36; midi <= 83; midi++) rootOpts.push([midi, formatMidiNoteName(midi)]);
++        for (let midi = SAMPLE_ROOT_MIN; midi <= SAMPLE_ROOT_MAX; midi++) rootOpts.push([midi, formatMidiNoteName(midi)]);
+         addSelect(
+             { en: `Slot #${slot} root`, zh: `槽 #${slot} 原音`, ru: `Тон слота #${slot}` },
+             rootOpts,
+@@ -1507,11 +1509,11 @@ function hitTestOled(panel, x, y) {
+         } else if (relX < 200) {
+             return 'source';
+         }
+-    } else if (relX >= 20 && relX <= 342 && !panel.pulvisFft) {
++    } else if (relX >= 20 && relX <= 342) {
+         const slot = Math.round(controls.get('Slot')?.getValue());
+         if (slot && !panel.parentSystem?.csoundEngine?.grainSamples?.slots?.has(slot)) {
+             if (relY >= 58 && relY <= 78 && relX >= 101 && relX <= 261) return 'open-wav';
+-        } else {
++        } else if (!panel.pulvisFft) {
+             return 'waveform';
+         }
+     }

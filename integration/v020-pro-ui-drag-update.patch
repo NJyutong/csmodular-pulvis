@@ -1,0 +1,129 @@
+diff --git a/src/ui/PulvisPanel.js b/src/ui/PulvisPanel.js
+index 6ef02f3..9d28ee2 100644
+--- a/src/ui/PulvisPanel.js
++++ b/src/ui/PulvisPanel.js
+@@ -1520,55 +1520,81 @@ function hitTestOled(panel, x, y) {
+     return null;
+ }
+ 
+-function handleDisplay(panel, x, y) {
++function handleDisplay(panel, x, y, system, startPanelDrag) {
+     const relX = x - panel.pixelX, relY = y - panel.pixelY;
+-    if (panel.parentSystem.locked) return null;
++    if (panel.parentSystem?.locked) return null;
+     if (relX < 10 || relX > 490 || relY < 32 || relY > 90) return null;
+     const controls = panel.pulvisControls;
+-    const action = { type: 'component-drag', endDrag() {
+-        if (panel._pulvisOledDragging) {
+-            panel._pulvisOledDragging = false;
+-            panel.setDirty(true);
+-        }
+-    } };
++    let activate = null;
++    let waveform = false;
+     if (relX >= 356) {
+         const selector = controls.get('Window');
+-        selector.setValue((selector.currentIndex + 1) % selector.items.length);
++        if (!selector?.items?.length) return null;
++        activate = () => selector.setIndex((selector.currentIndex + 1) % selector.items.length);
+     } else if (relY < 52) {
+         if (controls.has('Slot')) {
+             const slotX = relX - 20;
+-            if (relY >= 36 && relY <= 49 && slotX >= 0 && slotX < 168 && slotX % 21 < 19)
+-                controls.get('Slot').setValue(Math.floor(slotX / 21) + 1);
++            if (relY >= 36 && relY <= 49 && slotX >= 0 && slotX < 168 && slotX % 21 < 19) {
++                const slot = controls.get('Slot');
++                activate = () => slot.setValue(Math.floor(slotX / 21) + 1);
++            }
+         } else if (relX < 200) {
+-            const selector = controls.get('Wave') || controls.get('Source');
+-            selector.setValue((Math.round(selector.getValue()) + 1) % (controls.has('Wave') ? 4 : 2));
++            if (controls.has('Wave')) {
++                const selector = controls.get('Wave');
++                activate = () => selector.setValue((Math.round(selector.getValue()) + 1) % 4);
++            } else {
++                const selector = controls.get('Source');
++                if (!selector?.items?.length) return null;
++                activate = () => selector.setIndex((selector.currentIndex + 1) % selector.items.length);
++            }
+         }
+     } else if (relX >= 20 && relX <= 342) {
+-        const system = panel.parentSystem;
+         const slot = Math.round(controls.get('Slot')?.getValue());
+-        if (slot && !system.csoundEngine.grainSamples.slots.has(slot)) {
++        const slots = system?.csoundEngine?.grainSamples?.slots;
++        if (slot && !slots?.has?.(slot)) {
+             if (relY >= 58 && relY <= 78 && relX >= 101 && relX <= 261) {
+-                selectPulvisWav(system, slot);
++                activate = () => selectPulvisWav(system, slot);
+             }
+-        } else if (!panel.pulvisFft) {
+-            const knob = controls.get('Position') || controls.get('PhaseWarp');
+-            panel._pulvisOledDragging = true;
+-            action.handleDrag = worldX => {
+-                const pos = Math.max(0, Math.min(1, (worldX - panel.pixelX - 20) / (panel.width - 178)));
+-                const frame = system.csoundEngine.state === 'running' && system.csoundEngine.getScopeBuffer(panel.moduleId + ':display');
+-                let value = pos;
+-                if (panel.jsonName === 'GrainFreeze' && frame?.[5] > 0) {
+-                    const age = (frame[4] - pos + 1) % 1;
+-                    value = Math.min(1, age / frame[5]);
+-                }
+-                knob.setValue(Math.round(127 * value));
+-                panel.setDirty(true);
+-            };
+-            action.handleDrag(x);
+-        }
++        } else waveform = !panel.pulvisFft && Boolean(controls.get('Position') || controls.get('PhaseWarp'));
+     }
+-    panel.setDirty(true);
+-    return action;
++    if (!activate && !waveform) return null;
++
++    let moved = false;
++    const panelDrag = startPanelDrag(x, y, system);
++    const setWaveformPosition = worldX => {
++        const knob = controls.get('Position') || controls.get('PhaseWarp');
++        if (!knob) return;
++        const pos = Math.max(0, Math.min(1, (worldX - panel.pixelX - 20) / (panel.width - 178)));
++        const frame = system?.csoundEngine?.state === 'running'
++            && system.csoundEngine.getScopeBuffer?.(panel.moduleId + ':display');
++        let value = pos;
++        if (panel.jsonName === 'GrainFreeze' && frame?.[5] > 0) {
++            const age = (frame[4] - pos + 1) % 1;
++            value = Math.min(1, age / frame[5]);
++        }
++        knob.setValue(Math.round(127 * value));
++        panel.setDirty(true);
++    };
++    return {
++        type: 'drag',
++        module: panel,
++        handleDrag(worldX, worldY) {
++            const zoom = Math.max(0.25, Number(system?.scale) || 1);
++            const deltaX = worldX - x;
++            const deltaY = worldY - y;
++            if (Math.hypot(deltaX, deltaY) < 6 / zoom) return;
++            moved = true;
++            panelDrag?.handleDrag?.(worldX, worldY);
++        },
++        endDrag() {
++            panelDrag?.endDrag?.();
++            if (!moved) {
++                if (waveform) setWaveformPosition(x);
++                else activate?.();
++            }
++            panel.setDirty(true);
++        },
++    };
+ }
+ 
+ export function configurePulvisPanel(panel, definition) {
+@@ -1659,7 +1685,7 @@ export function configurePulvisPanel(panel, definition) {
+         }
+     };
+     const startDrag = panel.startDrag.bind(panel);
+-    panel.startDrag = (x, y, system) => handleDisplay(panel, x, y) || startDrag(x, y, system);
++    panel.startDrag = (x, y, system) => handleDisplay(panel, x, y, system, startDrag) || startDrag(x, y, system);
+     panel.draw = function(ctx) {
+         if (!this.dirty || this.pixelX === null || this.pixelY === null) return;
+         ctx.save();

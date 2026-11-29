@@ -1,0 +1,1303 @@
+diff --git a/package-lock.json b/package-lock.json
+index 698e797..eff73a0 100755
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,18 +1,19 @@
+ {
+   "name": "csmodular",
+-  "version": "0.1.2",
++  "version": "0.2.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "csmodular",
+-      "version": "0.1.2",
++      "version": "0.2.0",
+       "dependencies": {
+         "@tauri-apps/api": "^2.12.2",
+         "@tauri-apps/plugin-dialog": "^2.8.4",
+         "@tauri-apps/plugin-fs": "^2.7.1"
+       },
+       "devDependencies": {
++        "@csound/browser": "7.0.0-beta33",
+         "@tauri-apps/cli": "^2.12.1",
+         "concurrently": "^8.2.2",
+         "terser": "^5.51.2",
+@@ -20,15 +21,37 @@
+       }
+     },
+     "node_modules/@babel/runtime": {
+-      "version": "7.28.4",
+-      "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.28.4.tgz",
+-      "integrity": "sha512-Q/N6JNWvIvPnLDvjlE1OUBLPQHH6l3CltCEsHIujp45zQUSSh8K+gHnaEX45yAT1nyngnINhvWtzN+Nb9D8RAQ==",
++      "version": "7.29.14",
++      "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.14.tgz",
++      "integrity": "sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@csound/browser": {
++      "version": "7.0.0-beta33",
++      "resolved": "https://registry.npmjs.org/@csound/browser/-/browser-7.0.0-beta33.tgz",
++      "integrity": "sha512-id/HUezgDrRyauQK+GWeCz0bJjtPHk5whz9Doh+KcfL8bjcMnFa+WW4Wf7FVSKAZtpFwD3ko8fHOv0aJH7SMYg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "eventemitter3": "^4.0.7",
++        "google-closure-compiler": "20260211.0.0",
++        "google-closure-library": "^20221102.0.0",
++        "pako": "^2.1.0",
++        "ramda": "^0.28.0",
++        "rimraf": "^3.0.2",
++        "standardized-audio-context": "^25.3.35",
++        "text-encoding-shim": "^1.0.5",
++        "unmute-ios-audio": "^3.3.0",
++        "web-midi-api": "^2.1.8"
++      },
++      "engines": {
++        "node": ">=18.18"
++      }
++    },
+     "node_modules/@esbuild/aix-ppc64": {
+       "version": "0.27.2",
+       "resolved": "https://registry.npmjs.org/@esbuild/aix-ppc64/-/aix-ppc64-0.27.2.tgz",
+@@ -1120,6 +1143,68 @@
+         "url": "https://github.com/chalk/ansi-styles?sponsor=1"
+       }
+     },
++    "node_modules/automation-events": {
++      "version": "7.1.19",
++      "resolved": "https://registry.npmjs.org/automation-events/-/automation-events-7.1.19.tgz",
++      "integrity": "sha512-cD+TLhJTI0q4AI3ktd353lrGZiVa9AchowSDzQzzGjSoYe22js4vlS32VUtWuaulghi1Yq0KYNWKk9wWuGymPA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.29.2",
++        "tslib": "^2.8.1"
++      },
++      "engines": {
++        "node": ">=18.2.0"
++      }
++    },
++    "node_modules/b4a": {
++      "version": "1.9.0",
++      "resolved": "https://registry.npmjs.org/b4a/-/b4a-1.9.0.tgz",
++      "integrity": "sha512-dpfcF9fDNR6++cthXR67iyhgqWy9CBouAvIWhIntzBG6cvK/cnIPiZQjBwi/ZqjjBEDGfoNDtmB0kTjroOJ3pQ==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "peerDependencies": {
++        "react-native-b4a": "*"
++      },
++      "peerDependenciesMeta": {
++        "react-native-b4a": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/balanced-match": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/balanced-match/-/balanced-match-1.0.2.tgz",
++      "integrity": "sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/bare-events": {
++      "version": "2.9.2",
++      "resolved": "https://registry.npmjs.org/bare-events/-/bare-events-2.9.2.tgz",
++      "integrity": "sha512-AIPKioV7/Y/8KfZ3AAhjPJxLLbY49S64Ym5DakZlUg75qQiTgUq9hEJoEwa4eUezPUlXRy/i5NpsKvo9jgKmoA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "peerDependencies": {
++        "bare-abort-controller": "*"
++      },
++      "peerDependenciesMeta": {
++        "bare-abort-controller": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/brace-expansion": {
++      "version": "1.1.22",
++      "resolved": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-1.1.22.tgz",
++      "integrity": "sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "balanced-match": "^1.0.0",
++        "concat-map": "0.0.1"
++      }
++    },
+     "node_modules/buffer-from": {
+       "version": "1.1.2",
+       "resolved": "https://registry.npmjs.org/buffer-from/-/buffer-from-1.1.2.tgz",
+@@ -1159,6 +1244,16 @@
+         "node": ">=12"
+       }
+     },
++    "node_modules/clone": {
++      "version": "2.1.2",
++      "resolved": "https://registry.npmjs.org/clone/-/clone-2.1.2.tgz",
++      "integrity": "sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.8"
++      }
++    },
+     "node_modules/color-convert": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+@@ -1186,6 +1281,13 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/concat-map": {
++      "version": "0.0.1",
++      "resolved": "https://registry.npmjs.org/concat-map/-/concat-map-0.0.1.tgz",
++      "integrity": "sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/concurrently": {
+       "version": "8.2.2",
+       "resolved": "https://registry.npmjs.org/concurrently/-/concurrently-8.2.2.tgz",
+@@ -1306,6 +1408,30 @@
+         "node": ">=6"
+       }
+     },
++    "node_modules/eventemitter3": {
++      "version": "4.0.7",
++      "resolved": "https://registry.npmjs.org/eventemitter3/-/eventemitter3-4.0.7.tgz",
++      "integrity": "sha512-8guHBZCwKnFhYdHr2ysuRWErTwhoN2X8XELRlrRwpmfeY2jjuUN4taQMsULKUVo1K4DvZl+0pgfyoysHxvmvEw==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/events-universal": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/events-universal/-/events-universal-1.0.1.tgz",
++      "integrity": "sha512-LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "bare-events": "^2.7.0"
++      }
++    },
++    "node_modules/fast-fifo": {
++      "version": "1.3.2",
++      "resolved": "https://registry.npmjs.org/fast-fifo/-/fast-fifo-1.3.2.tgz",
++      "integrity": "sha512-/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/fdir": {
+       "version": "6.5.0",
+       "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+@@ -1324,6 +1450,13 @@
+         }
+       }
+     },
++    "node_modules/fs.realpath": {
++      "version": "1.0.0",
++      "resolved": "https://registry.npmjs.org/fs.realpath/-/fs.realpath-1.0.0.tgz",
++      "integrity": "sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==",
++      "dev": true,
++      "license": "ISC"
++    },
+     "node_modules/fsevents": {
+       "version": "2.3.3",
+       "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+@@ -1349,6 +1482,126 @@
+         "node": "6.* || 8.* || >= 10.*"
+       }
+     },
++    "node_modules/glob": {
++      "version": "7.2.3",
++      "resolved": "https://registry.npmjs.org/glob/-/glob-7.2.3.tgz",
++      "integrity": "sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==",
++      "deprecated": "Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "fs.realpath": "^1.0.0",
++        "inflight": "^1.0.4",
++        "inherits": "2",
++        "minimatch": "^3.1.1",
++        "once": "^1.3.0",
++        "path-is-absolute": "^1.0.0"
++      },
++      "engines": {
++        "node": "*"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
++    "node_modules/google-closure-compiler": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler/-/google-closure-compiler-20260211.0.0.tgz",
++      "integrity": "sha512-Q/SSQiK7mfkIKCw3QCDGpKUYExfu8pCN7R0kXMKaIICtbFulsdIl3bx4OqMnu+KSE9oMtgBdap7oP/MdnprAXg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "chalk": "^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 <5.6.1 || ^5.6.2 >5.6.1",
++        "google-closure-compiler-java": "^20260211.0.0",
++        "minimist": "^1.0.0",
++        "vinyl": "^3.0.1",
++        "vinyl-sourcemaps-apply": "^0.2.0"
++      },
++      "bin": {
++        "google-closure-compiler": "cli.js"
++      },
++      "engines": {
++        "node": ">=18"
++      },
++      "optionalDependencies": {
++        "google-closure-compiler-linux": "^20260211.0.0",
++        "google-closure-compiler-linux-arm64": "^20260211.0.0",
++        "google-closure-compiler-macos": "^20260211.0.0",
++        "google-closure-compiler-windows": "^20260211.0.0"
++      }
++    },
++    "node_modules/google-closure-compiler-java": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler-java/-/google-closure-compiler-java-20260211.0.0.tgz",
++      "integrity": "sha512-KTs8W5e0JKenM2w4aiab2axlekb3OScWKzIIR3ImvdImR2YfOF4obJKZUsOjQd3HbXfQGLdMdN8D0sOKRkh5zQ==",
++      "dev": true,
++      "license": "Apache-2.0"
++    },
++    "node_modules/google-closure-compiler-linux": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler-linux/-/google-closure-compiler-linux-20260211.0.0.tgz",
++      "integrity": "sha512-xfh8Shr4lv31jxc+XNedVMbiqLddbxgiaOK93YBrdXFe6g5akKoCJLbIPRi9E3Ul6OzNI1iXHzVJTc3p2KwgQg==",
++      "cpu": [
++        "x32",
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/google-closure-compiler-linux-arm64": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler-linux-arm64/-/google-closure-compiler-linux-arm64-20260211.0.0.tgz",
++      "integrity": "sha512-EIqVfIO5XcJZql6P+7kYKQz+WWGtEVYazvAjP50fXSWQ+OHpbBXRrKkDorcVuxN68ScixpNv5kbsIHtBy7kLiw==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "linux"
++      ]
++    },
++    "node_modules/google-closure-compiler-macos": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler-macos/-/google-closure-compiler-macos-20260211.0.0.tgz",
++      "integrity": "sha512-Kc9DQsfdaqyQyzuE+xJV8TtEr0fZzmn2ptXCrMtPOOBFzzk0lvA3k62GQYK4JVnL8NpspHcGmE1NExGqcPT+GA==",
++      "cpu": [
++        "arm64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "darwin"
++      ]
++    },
++    "node_modules/google-closure-compiler-windows": {
++      "version": "20260211.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-compiler-windows/-/google-closure-compiler-windows-20260211.0.0.tgz",
++      "integrity": "sha512-L2mkdmelT9sEFnZS1yionNWbL7C5u7NrrEooSB4CRc+NUQXelfUa6LGLoYTZ6KVnnDgXmJZiwZ4/xUDpvG6hNA==",
++      "cpu": [
++        "x32",
++        "x64"
++      ],
++      "dev": true,
++      "license": "Apache-2.0",
++      "optional": true,
++      "os": [
++        "win32"
++      ]
++    },
++    "node_modules/google-closure-library": {
++      "version": "20221102.0.0",
++      "resolved": "https://registry.npmjs.org/google-closure-library/-/google-closure-library-20221102.0.0.tgz",
++      "integrity": "sha512-M5+LWPS99tMB9dOGpZjLT9CdIYpnwBZiwB+dCmZFOOvwJiOWytntzJ/a/hoNF6zxD15l3GWwRJiEkL636D6DRQ==",
++      "dev": true,
++      "license": "Apache-2.0"
++    },
+     "node_modules/has-flag": {
+       "version": "4.0.0",
+       "resolved": "https://registry.npmjs.org/has-flag/-/has-flag-4.0.0.tgz",
+@@ -1359,6 +1612,25 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/inflight": {
++      "version": "1.0.6",
++      "resolved": "https://registry.npmjs.org/inflight/-/inflight-1.0.6.tgz",
++      "integrity": "sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==",
++      "deprecated": "This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "once": "^1.3.0",
++        "wrappy": "1"
++      }
++    },
++    "node_modules/inherits": {
++      "version": "2.0.4",
++      "resolved": "https://registry.npmjs.org/inherits/-/inherits-2.0.4.tgz",
++      "integrity": "sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==",
++      "dev": true,
++      "license": "ISC"
++    },
+     "node_modules/is-fullwidth-code-point": {
+       "version": "3.0.0",
+       "resolved": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
+@@ -1369,6 +1641,26 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/jazz-midi": {
++      "version": "1.7.9",
++      "resolved": "https://registry.npmjs.org/jazz-midi/-/jazz-midi-1.7.9.tgz",
++      "integrity": "sha512-c8c4BBgwxdsIr1iVm53nadCrtH7BUlnX3V95ciK/gbvXN/ndE5+POskBalXgqlc/r9p2XUbdLTrgrC6fou5p9w==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=10.0.0"
++      }
++    },
++    "node_modules/jzz": {
++      "version": "1.9.6",
++      "resolved": "https://registry.npmjs.org/jzz/-/jzz-1.9.6.tgz",
++      "integrity": "sha512-J7ENLhXwfm2BNDKRUrL8eKtPhUS/CtMBpiafxQHDBcOWSocLhearDKEdh+ylnZFcr5OXWTed0gj6l/txeQA9vg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "jazz-midi": "^1.7.9"
++      }
++    },
+     "node_modules/lodash": {
+       "version": "4.17.21",
+       "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz",
+@@ -1376,6 +1668,29 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/minimatch": {
++      "version": "3.1.5",
++      "resolved": "https://registry.npmjs.org/minimatch/-/minimatch-3.1.5.tgz",
++      "integrity": "sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "brace-expansion": "^1.1.7"
++      },
++      "engines": {
++        "node": "*"
++      }
++    },
++    "node_modules/minimist": {
++      "version": "1.2.8",
++      "resolved": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
++      "integrity": "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "url": "https://github.com/sponsors/ljharb"
++      }
++    },
+     "node_modules/nanoid": {
+       "version": "3.3.11",
+       "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.11.tgz",
+@@ -1395,6 +1710,43 @@
+         "node": "^10 || ^12 || ^13.7 || ^14 || >=15.0.1"
+       }
+     },
++    "node_modules/once": {
++      "version": "1.4.0",
++      "resolved": "https://registry.npmjs.org/once/-/once-1.4.0.tgz",
++      "integrity": "sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "wrappy": "1"
++      }
++    },
++    "node_modules/pako": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/pako/-/pako-2.2.0.tgz",
++      "integrity": "sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/puzrin"
++        },
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/nodeca"
++        }
++      ],
++      "license": "(MIT AND Zlib)"
++    },
++    "node_modules/path-is-absolute": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/path-is-absolute/-/path-is-absolute-1.0.1.tgz",
++      "integrity": "sha512-AVbw3UJ2e9bq64vSaS9Am0fje1Pa8pbGqTTsmXfaIiMpnr5DlDhfJOuLj9Sf95ZPVDAUerDfEk88MPmPe7UCQg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/picocolors": {
+       "version": "1.1.1",
+       "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+@@ -1444,6 +1796,34 @@
+         "node": "^10 || ^12 || >=14"
+       }
+     },
++    "node_modules/ramda": {
++      "version": "0.28.0",
++      "resolved": "https://registry.npmjs.org/ramda/-/ramda-0.28.0.tgz",
++      "integrity": "sha512-9QnLuG/kPVgWvMQ4aODhsBUFKOUmnbUnsSXACv+NCQZcHbeb+v8Lodp8OVxtRULN1/xOyYLLaL6npE6dMq5QTA==",
++      "dev": true,
++      "license": "MIT",
++      "funding": {
++        "type": "opencollective",
++        "url": "https://opencollective.com/ramda"
++      }
++    },
++    "node_modules/remove-trailing-separator": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmjs.org/remove-trailing-separator/-/remove-trailing-separator-1.1.0.tgz",
++      "integrity": "sha512-/hS+Y0u3aOfIETiaiirUFwDBDzmXPvO+jAfKTitUngIPzdKc6Z0LoFjM/CK5PL4C+eKwHohlHAb6H0VFfmmUsw==",
++      "dev": true,
++      "license": "ISC"
++    },
++    "node_modules/replace-ext": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/replace-ext/-/replace-ext-2.0.0.tgz",
++      "integrity": "sha512-UszKE5KVK6JvyD92nzMn9cDapSk6w/CaFZ96CnmDMUqH9oowfxF/ZjRITD25H4DnOQClLA4/j7jLGXXLVKxAug==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">= 10"
++      }
++    },
+     "node_modules/require-directory": {
+       "version": "2.1.1",
+       "resolved": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
+@@ -1454,6 +1834,23 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/rimraf": {
++      "version": "3.0.2",
++      "resolved": "https://registry.npmjs.org/rimraf/-/rimraf-3.0.2.tgz",
++      "integrity": "sha512-JZkJMZkAGFFPP2YqXZXPbMlMBgsxzE8ILs4lMIX/2o0L9UBw9O/Y3o6wFw/i9YLapcUJWwqbi3kdxIPdC62TIA==",
++      "deprecated": "Rimraf versions prior to v4 are no longer supported",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "glob": "^7.1.3"
++      },
++      "bin": {
++        "rimraf": "bin.js"
++      },
++      "funding": {
++        "url": "https://github.com/sponsors/isaacs"
++      }
++    },
+     "node_modules/rollup": {
+       "version": "4.54.0",
+       "resolved": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+@@ -1556,6 +1953,30 @@
+       "integrity": "sha512-zC8zGoGkmc8J9ndvml8Xksr1Amk9qBujgbF0JAIWO7kXr43w0h/0GJNM/Vustixu+YE8N/MTrQ7N31FvHUACxQ==",
+       "dev": true
+     },
++    "node_modules/standardized-audio-context": {
++      "version": "25.3.77",
++      "resolved": "https://registry.npmjs.org/standardized-audio-context/-/standardized-audio-context-25.3.77.tgz",
++      "integrity": "sha512-Ki9zNz6pKcC5Pi+QPjPyVsD9GwJIJWgryji0XL9cAJXMGyn+dPOf6Qik1AHei0+UNVcc4BOCa0hWLBzlwqsW/A==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@babel/runtime": "^7.25.6",
++        "automation-events": "^7.0.9",
++        "tslib": "^2.7.0"
++      }
++    },
++    "node_modules/streamx": {
++      "version": "2.28.1",
++      "resolved": "https://registry.npmjs.org/streamx/-/streamx-2.28.1.tgz",
++      "integrity": "sha512-zEzXb0s5Cds7tqMH6rhZ05lcJydCWiQPEwiNngVqzsxCc962vLY4Uw+mW7od8kDH258k2Uz/JrOkdIAAhSh9VA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "events-universal": "^1.0.0",
++        "fast-fifo": "^1.3.2",
++        "text-decoder": "^1.1.0"
++      }
++    },
+     "node_modules/string-width": {
+       "version": "4.2.3",
+       "resolved": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
+@@ -1597,6 +2018,16 @@
+         "node": ">=8"
+       }
+     },
++    "node_modules/teex": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/teex/-/teex-1.0.1.tgz",
++      "integrity": "sha512-eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "streamx": "^2.12.5"
++      }
++    },
+     "node_modules/terser": {
+       "version": "5.51.2",
+       "resolved": "https://registry.npmjs.org/terser/-/terser-5.51.2.tgz",
+@@ -1616,6 +2047,23 @@
+         "node": ">=10"
+       }
+     },
++    "node_modules/text-decoder": {
++      "version": "1.2.7",
++      "resolved": "https://registry.npmjs.org/text-decoder/-/text-decoder-1.2.7.tgz",
++      "integrity": "sha512-vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "b4a": "^1.6.4"
++      }
++    },
++    "node_modules/text-encoding-shim": {
++      "version": "1.0.5",
++      "resolved": "https://registry.npmjs.org/text-encoding-shim/-/text-encoding-shim-1.0.5.tgz",
++      "integrity": "sha512-H7yYW+jRn4yhu60ygZ2f/eMhXPITRt4QSUTKzLm+eCaDsdX8avmgWpmtmHAzesjBVUTAypz9odu5RKUjX5HNYA==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/tinyglobby": {
+       "version": "0.2.15",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.15.tgz",
+@@ -1650,6 +2098,63 @@
+       "dev": true,
+       "license": "0BSD"
+     },
++    "node_modules/unmute-ios-audio": {
++      "version": "3.3.0",
++      "resolved": "https://registry.npmjs.org/unmute-ios-audio/-/unmute-ios-audio-3.3.0.tgz",
++      "integrity": "sha512-MmoCOrsS2gn3wLT2tT+hF56Q4V4kksIKn2LHrwAtX6umzQwQHDWSh1slMzH+0WuxTZ62s3w8/wsfIII1FQ7ACg==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/feross"
++        },
++        {
++          "type": "patreon",
++          "url": "https://www.patreon.com/feross"
++        },
++        {
++          "type": "consulting",
++          "url": "https://feross.org/support"
++        }
++      ],
++      "license": "MIT"
++    },
++    "node_modules/vinyl": {
++      "version": "3.0.1",
++      "resolved": "https://registry.npmjs.org/vinyl/-/vinyl-3.0.1.tgz",
++      "integrity": "sha512-0QwqXteBNXgnLCdWdvPQBX6FXRHtIH3VhJPTd5Lwn28tJXc34YqSCWUmkOvtJHBmB3gGoPtrOKk3Ts8/kEZ9aA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "clone": "^2.1.2",
++        "remove-trailing-separator": "^1.1.0",
++        "replace-ext": "^2.0.0",
++        "teex": "^1.0.1"
++      },
++      "engines": {
++        "node": ">=10.13.0"
++      }
++    },
++    "node_modules/vinyl-sourcemaps-apply": {
++      "version": "0.2.1",
++      "resolved": "https://registry.npmjs.org/vinyl-sourcemaps-apply/-/vinyl-sourcemaps-apply-0.2.1.tgz",
++      "integrity": "sha512-+oDh3KYZBoZC8hfocrbrxbLUeaYtQK7J5WU5Br9VqWqmCll3tFJqKp97GC9GmMsVIL0qnx2DgEDVxdo5EZ5sSw==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "source-map": "^0.5.1"
++      }
++    },
++    "node_modules/vinyl-sourcemaps-apply/node_modules/source-map": {
++      "version": "0.5.7",
++      "resolved": "https://registry.npmjs.org/source-map/-/source-map-0.5.7.tgz",
++      "integrity": "sha512-LbrmJOMUSdEVxIKvdcJzQC+nQhe8FUZQTXQy6+I75skNgn3OoQ0DZA8YnFa7gp8tqtL3KPf1kmo0R5DoApeSGQ==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/vite": {
+       "version": "7.3.0",
+       "resolved": "https://registry.npmjs.org/vite/-/vite-7.3.0.tgz",
+@@ -1725,6 +2230,16 @@
+         }
+       }
+     },
++    "node_modules/web-midi-api": {
++      "version": "2.4.0",
++      "resolved": "https://registry.npmjs.org/web-midi-api/-/web-midi-api-2.4.0.tgz",
++      "integrity": "sha512-tTfLdxa5LpOP1NgWByV458iYKgSLhlsIwqCpfbcJuyjProNtuf5UnX97K4JNyuQCqkR+6thQAIsk2BOMSrKaCA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "jzz": "^1.9.5"
++      }
++    },
+     "node_modules/wrap-ansi": {
+       "version": "7.0.0",
+       "resolved": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
+@@ -1743,6 +2258,13 @@
+         "url": "https://github.com/chalk/wrap-ansi?sponsor=1"
+       }
+     },
++    "node_modules/wrappy": {
++      "version": "1.0.2",
++      "resolved": "https://registry.npmjs.org/wrappy/-/wrappy-1.0.2.tgz",
++      "integrity": "sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==",
++      "dev": true,
++      "license": "ISC"
++    },
+     "node_modules/y18n": {
+       "version": "5.0.8",
+       "resolved": "https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz",
+diff --git a/package.json b/package.json
+index e40a2df..46c4ede 100755
+--- a/package.json
++++ b/package.json
+@@ -12,6 +12,7 @@
+     "bridge": "node bridge/csp-bridge.js"
+   },
+   "devDependencies": {
++    "@csound/browser": "7.0.0-beta33",
+     "@tauri-apps/cli": "^2.12.1",
+     "concurrently": "^8.2.2",
+     "terser": "^5.51.2",
+diff --git a/src/PatchLoader.js b/src/PatchLoader.js
+index 39be0a5..62c49fa 100644
+--- a/src/PatchLoader.js
++++ b/src/PatchLoader.js
+@@ -1,5 +1,6 @@
+ // src/PatchLoader.js
+ import { createFileInput, triggerFileInput } from './utils/fileInput.js';
++import { localizePulvis as localize } from './utils/locale.js';
+ import { Sticker } from './stickers/Sticker.js';
+ import { libraryStore } from './api/index.js';
+ import { Panel } from './components/Panel.js';
+@@ -13,8 +14,9 @@ export class PatchLoader {
+         this.system = system;
+         this.moduleFactory = system.moduleFactory;
+         this.patchManager = system.patchManager;
++        this._loadRevision = 0;
+         this.moduleMap = {
+-            byId: {},        // Основная карта по ID: { [id]: module }
++            byId: Object.create(null),        // Основная карта по ID: { [id]: module }
+             byLayer: {       // Карта по слоям
+                 voice: [],
+                 fx: []
+@@ -25,107 +27,88 @@ export class PatchLoader {
+ 
+     // === ЗАГРУЗКА ПАТЧЕЙ ===
+     
+-    async loadPatch(patchData, opts = {}) {
+-        if (!patchData || typeof patchData !== 'object') {
+-            console.error('❌ Patch data is not an object:', patchData);
+-            throw new Error('Invalid patch data format');
+-        }
+-
+-        if (!patchData.modules || !Array.isArray(patchData.modules)) {
+-            console.error('❌ No modules array found in patch data');
+-            throw new Error('Patch data missing modules array');
++    async loadPatch(patchData, opts = {}, revision = ++this._loadRevision) {
++        const invalid = () => new Error(localize({
++            en: 'The project contains invalid module, cable or layout data.',
++            zh: '工程中的模块、连线或布局数据损坏。',
++            ru: 'В проекте повреждены данные модулей, кабелей или раскладки.',
++        }));
++        const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
++        if (!Array.isArray(patchData?.modules) ||
++            !Array.isArray(patchData.cables ?? []) || !Array.isArray(patchData.stickers ?? [])) throw invalid();
++        const design = patchData.design;
++        if (design != null) {
++            if (!record(design)) throw invalid();
++            for (const section of ['lcd', 'cables', 'background', 'grid']) {
++                if (design[section] == null) continue;
++                if (!record(design[section])) throw invalid();
++                for (const [key, fallback] of Object.entries(DEFAULT_THEME[section])) {
++                    const value = design[section][key];
++                    if (value === undefined || (value === null && fallback === null)) continue;
++                    const type = fallback === null ? 'string' : typeof fallback;
++                    if (typeof value !== type || (type === 'number' && !Number.isFinite(value))) throw invalid();
++                }
++            }
++            if ((design.grid?.multX ?? 1) <= 0 || (design.grid?.multY ?? 1) <= 0) throw invalid();
+         }
+ 
+-        const onProgress = (typeof opts.onProgress === 'function') ? opts.onProgress : null;
+-        const total = patchData.modules.length;
+-        let done = 0;
+-        const tick = (label) => {
+-            if (!onProgress) return;
+-            onProgress(total ? done / total : 0, label);
++        // Prepare panels and resolve their actual jacks while the live graph is still intact.
++        const panels = new Map();
++        const placements = [];
++        let maxVoiceY = 0;
++        const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
++        for (const def of patchData.modules) {
++            if (!record(def) || typeof def.name !== 'string' || !def.name ||
++                !(Number.isFinite(def.id) || (typeof def.id === 'string' && def.id.length)) ||
++                panels.has(String(def.id)) || typeof (def.area ?? 'VOICE') !== 'string' ||
++                (def.customColor != null && typeof def.customColor !== 'string') ||
++                !Number.isFinite(def.hpos ?? 0) || !Number.isFinite(def.vpos ?? 0) ||
++                (def.midiMappings != null && !(Array.isArray(def.midiMappings) && def.midiMappings.every(m =>
++                    record(m) && (typeof m.componentId === 'string' ? m.componentId.length > 0 : Number.isFinite(m.componentId)) &&
++                    Number.isInteger(m.cc) && m.cc >= 0 && m.cc <= 127 &&
++                    Number.isInteger(m.channel) && m.channel >= 1 && m.channel <= 16)))) throw invalid();
++            const layer = (def.area || 'VOICE').toUpperCase() === 'FX' ? 'fx' : 'voice';
++            const x = def.hpos ?? 0, y = def.vpos ?? 0;
++            await this.ensureModuleLoaded(def.name, def.library);
++            const panel = this.moduleFactory.createModule(def.name, x, y, layer);
++            if (!panel) throw invalid();
++            panels.set(String(def.id), panel);
++            placements.push({ panel, def, x, y });
++            if (layer === 'voice') maxVoiceY = Math.max(maxVoiceY, y + 2);
++            onProgress?.(panels.size / patchData.modules.length, def.name);
++        }
++        const resolveJack = endpoint => {
++            const panel = panels.get(String(endpoint?.id));
++            return panel && this.findJackByPin(panel, endpoint.jack, endpoint.pin, endpoint.componentId);
+         };
+-
+-        // ⭐ NEW — применить дизайн из патча ДО создания модулей
+-        //    (grid.multX/multY влияет на snap при createModuleFromDef)
+-        if (patchData.design) {
+-            this.applyDesignFromPatch(patchData.design);
+-        }
+-
+-        dlog(`📦 Found ${patchData.modules.length} modules, ...`);
+-
++        const occupiedInputs = new Set();
++        const cables = (patchData.cables ?? []).map(def => {
++            const from = resolveJack(def?.from), to = resolveJack(def?.to);
++            if (!this.patchManager.canConnect(from, to)) throw invalid();
++            const input = from.direction === 'input' ? from : to;
++            if (occupiedInputs.has(input)) throw invalid();
++            occupiedInputs.add(input);
++            return { from, to, color: def.customColor };
++        });
++        const stickers = (patchData.stickers ?? []).map(def => {
++            if (!record(def)) throw invalid();
++            return new Sticker(def);
++        });
++        this._checkLoadRevision(revision);
++        if (patchData.design) this.applyDesignFromPatch(patchData.design);
+         this.clearCurrentPatch();
+-
+-        // ⭐ Предварительный проход: ищем самый нижний Voice
+-        let maxVoiceY = 0;
+-        for (const moduleDef of patchData.modules) {
+-            const isVoice = (moduleDef.area || 'VOICE').toUpperCase() !== 'FX';
+-            if (isVoice) {
+-                const bottom = (moduleDef.vpos || 0) + 2;
+-                if (bottom > maxVoiceY) maxVoiceY = bottom;
+-            }
+-        }
+-
+-        // ⭐ Куда класть FX: после самого нижнего Voice + gap
+-        const FX_START_Y = maxVoiceY + 10;
+-        this._fxStartY = FX_START_Y;
+-
+-        // Шаг 1: Загружаем модули
+-        const moduleLoadResults = [];
+-        for (let i = 0; i < patchData.modules.length; i++) {
+-            const moduleDef = patchData.modules[i];
+-            dlog(`\n📦 Module ${i + 1}/${patchData.modules.length}:`, {
+-                name: moduleDef.name,
+-                id: moduleDef.id,
+-                area: moduleDef.area,
+-                hpos: moduleDef.hpos,
+-                vpos: moduleDef.vpos
+-            });
+-
+-            try {
+-                const startTime = performance.now();
+-                const module = await this.createModuleFromDef(moduleDef);
+-                const endTime = performance.now();
+-
+-                moduleLoadResults.push({
+-                    success: !!module,
+-                    name: moduleDef.name,
+-                    id: moduleDef.id,
+-                    time: endTime - startTime
+-                });
+-            } catch (error) {
+-                console.error(`💥 Error creating module ${moduleDef.name}:`, error);
+-                moduleLoadResults.push({
+-                    success: false,
+-                    name: moduleDef.name,
+-                    error: error.message
+-                });
+-            }
+-
+-            // ⭐ progress tick (module done, success or fail)
+-            done++;
+-            tick(`Module ${done}/${total}: ${moduleDef.name}`);
+-        }
+-
+-        // Отчет о загрузке модулей
+-        dlog('\n📊 MODULE LOAD REPORT:');
+-        const successful = moduleLoadResults.filter(r => r.success).length;
+-        const failed = moduleLoadResults.filter(r => !r.success).length;
+-        dlog(`✅ Successful: ${successful}, ❌ Failed: ${failed}`);
+-
+-        // Шаг 2: Создаем кабели
+-        if (patchData.cables && patchData.cables.length > 0) {
+-            if (onProgress) onProgress(0.99, 'Connecting cables…');
+-            dlog(`\n🔌 Creating ${patchData.cables.length} cables...`);
+-            this.createCables(patchData.cables);
+-        } else {
+-            dlog('📭 No cables to create');
++        for (const { panel, def, x, y } of placements) {
++            const offset = panel.layer === 'fx' && def.coordinateSpace !== 'world' ? maxVoiceY + 10 : 0;
++            const position = this.findModulePosition(panel.layer, x, y + offset, this.moduleFactory.moduleRegistry[def.name]);
++            panel.gridX = panel.lastValidGridX = position.x;
++            panel.gridY = panel.lastValidGridY = position.y;
++            this.configureModule(panel, def, def.id);
+         }
+-
+-        // ⭐ Шаг 3: Стикеры
+-        if (Array.isArray(patchData.stickers) && patchData.stickers.length > 0) {
+-            if (onProgress) onProgress(0.99, 'Loading stickers…');
+-            dlog(`\n📌 Loading ${patchData.stickers.length} stickers...`);
+-            this.loadStickers(patchData.stickers);
++        for (const { from, to, color } of cables) {
++            const cable = this.patchManager.addCable(from, to, { silent: true, force: true });
++            if (color) cable.setVisualColor(color);
+         }
++        this.system.stickers = stickers;
+ 
+         // ⭐ Шаг 4: применить варианты ко всем модулям
+         if (this.system.recomputeVariantUI) {
+@@ -152,9 +132,16 @@ export class PatchLoader {
+         // ⭐ финальный тик
+         if (onProgress) onProgress(1, 'Ready');
+ 
++        this._checkLoadRevision(revision);
+         return this.moduleMap;
+     }
+ 
++    _checkLoadRevision(revision) {
++        if (revision !== this._loadRevision) throw new Error(localize({
++            en: 'Another project was opened.', zh: '已选择另一个工程。', ru: 'Выбран другой проект.',
++        }));
++    }
++
+     /**
+      * Применить дизайн из патча. Merge с текущей темой:
+      * чего нет в patchData.design — берётся из текущей темы пользователя.
+@@ -194,14 +181,6 @@ export class PatchLoader {
+         dlog('[PatchLoader] design applied from patch');
+     }
+ 
+-    loadStickers(stickersData) {
+-        if (!Array.isArray(stickersData)) return;
+-        this.system.stickers = stickersData.map(data => new Sticker(data));
+-        this.system.forceRedraw();
+-        dlog(`✅ Loaded ${this.system.stickers.length} stickers`);
+-    }
+-
+-
+     clearCurrentPatch() {
+         // Удаляем все модули из системы
+         const modulesToRemove = this.system.components.filter(comp => 
+@@ -223,7 +202,7 @@ export class PatchLoader {
+  
+         // Сбрасываем moduleMap
+         this.moduleMap = {
+-            byId: {},
++            byId: Object.create(null),
+             byLayer: {
+                 voice: [],
+                 fx: []
+@@ -234,54 +213,6 @@ export class PatchLoader {
+     
+     // === СОЗДАНИЕ МОДУЛЕЙ ===
+     
+-    async createModuleFromDef(moduleDef) {
+-        
+-        const moduleName = moduleDef.name;
+-        const moduleLibrary = moduleDef.library || null;  
+-        const moduleId = moduleDef.id;
+-        const area = moduleDef.area || 'VOICE';
+-        const hpos = moduleDef.hpos || 0;
+-        let vpos = moduleDef.vpos || 0;  
+-        
+-        // Проверяем валидность данных
+-        if (!moduleName) {
+-            console.error('❌ Module name is missing');
+-            return null;
+-        }
+-        
+-        // Конвертируем area в layer
+-        const layerName = area.toUpperCase() === 'FX' ? 'fx' : 'voice';
+-
+-        // ⭐ Для FX: сдвигаем Y, чтобы модуль был ниже всех Voice
+-        if (layerName === 'fx' && moduleDef.coordinateSpace !== 'world') {
+-            const fxStartY = this._fxStartY || 0;
+-            vpos = fxStartY + vpos;   // оригинальный vpos FX — это offset внутри FX-зоны
+-        }
+-
+-        await this.ensureModuleLoaded(moduleName, moduleLibrary);
+-        
+-        // Находим позицию
+-        const position = this.findModulePosition(layerName, hpos, vpos, this.moduleFactory.moduleRegistry[moduleName]);
+-        
+-        // Создаем модуль
+-        const module = this.moduleFactory.createModule(moduleName, position.x, position.y, layerName);
+-        
+-        if (!module) {
+-            console.error(`❌ ModuleFactory failed to create module ${moduleName}`);
+-            dlog('ModuleFactory registry keys:', Object.keys(this.moduleFactory.moduleRegistry));
+-            return null;
+-        }
+-        
+-        // Устанавливаем слой явно (на всякий случай)
+-        module.layer = layerName;
+-        
+-        // Настраиваем модуль
+-        this.configureModule(module, moduleDef, moduleId);
+-        
+-        dlog(`✅ Module ${moduleName} created successfully`);
+-        return module;
+-    }
+-    
+     ensureModuleLoaded(moduleName, preferredLib = null) {
+         const registered = this.moduleFactory.moduleRegistry[moduleName];
+         if (registered && (!preferredLib || registered.library === preferredLib ||
+@@ -511,24 +442,6 @@ export class PatchLoader {
+     
+     // === СОЗДАНИЕ КАБЕЛЕЙ ===
+     
+-    createCables(cablesData) {
+-        let success = 0;
+-        let fail = 0;
+-        
+-        for (const cableDef of cablesData) {
+-            try {
+-                const created = this.createCable(cableDef);
+-                if (created) success++;
+-                else fail++;
+-            } catch (error) {
+-                console.error('Error creating cable:', error);
+-                fail++;
+-            }
+-        }
+-        
+-        dlog(`Cables: ${success} created, ${fail} failed`);
+-    }
+-
+     debugModuleMap() {
+         console.log('\n--- DETAILED BY ID ---');
+         Object.entries(this.moduleMap.byId).forEach(([id, module]) => {
+@@ -561,73 +474,6 @@ export class PatchLoader {
+         return jacks.sort((a, b) => Number(a.id) - Number(b.id))[Number(index)] ?? null;
+     }
+ 
+-    createCable(cableDef) {
+-        dlog(`🔗 createCable:`, {
+-            fromId: cableDef.from?.id,
+-            toId: cableDef.to?.id,
+-            fromJack: cableDef.from?.jack,
+-            toJack: cableDef.to?.jack
+-        });
+-        
+-        const fromModuleId = cableDef.from.id;
+-        const toModuleId = cableDef.to.id;
+-        const fromConnectorIndex = cableDef.from.jack;
+-        const toConnectorIndex = cableDef.to.jack;
+-        const fromPin = cableDef.from.pin;
+-        const toPin = cableDef.to.pin;
+-        
+-        // Ищем модули в исправленной структуре
+-
+-        
+-        const fromModule = this.moduleMap.byId[fromModuleId];
+-        const toModule = this.moduleMap.byId[toModuleId];
+-        
+-        if (!fromModule || !toModule) {
+-            console.error(`❌ Modules not found in moduleMap!`);
+-            console.error(`   fromModuleId ${fromModuleId}:`, !!fromModule);
+-            console.error(`   toModuleId ${toModuleId}:`, !!toModule);
+-            
+-            // Покажем какие модули есть
+-            Object.entries(this.moduleMap.byId).forEach(([id, module]) => {
+-                dlog(`     ${id}: ${module.jsonName || module.title} (layer: ${module.layer})`);
+-            });
+-            
+-            return false;
+-        }
+-        
+-        // Проверяем, что модули в одном слое
+-        if (fromModule.layer !== toModule.layer) {
+-            console.error(`❌ Cross-layer cable not allowed: ${fromModule.layer} ↔ ${toModule.layer}`);
+-            return false;
+-        }
+-
+-        // Ищем джеки (теперь с подробным логированием внутри)
+-        const fromJack = this.findJackByPin(fromModule, fromConnectorIndex, fromPin, cableDef.from.componentId);
+-        const toJack = this.findJackByPin(toModule, toConnectorIndex, toPin, cableDef.to.componentId);
+-        
+-        if (!fromJack || !toJack) {
+-            console.error('❌ Failed to find jacks');
+-            console.error(`   fromJack:`, !!fromJack);
+-            console.error(`   toJack:`, !!toJack);
+-            return false;
+-        }
+-        
+-        // Создаем кабель
+-        const cable = this.patchManager.addCable(fromJack, toJack, { silent: true, force: true });
+-        
+-        if (cable) {
+-            // Если есть customColor - устанавливаем
+-            if (cableDef.customColor) {
+-                cable.setVisualColor(cableDef.customColor);
+-            }
+-            return true;
+-        } else {
+-            console.error(`❌ PatchManager failed to create cable`);
+-            return false;
+-        }
+-    }
+-    
+-
+     // === УТИЛИТЫ ===
+     
+     mapColor(colorName) {
+@@ -655,6 +501,7 @@ export class PatchLoader {
+      * @returns {Promise<{success: boolean, filename?: string, error?: string}>}
+      */
+     async loadBuiltinPatch(name, opts = {}) {
++        const revision = ++this._loadRevision;
+         try {
+             const res = await fetch(`/patches/${name}.json`);
+             if (!res.ok) {
+@@ -667,8 +514,8 @@ export class PatchLoader {
+             }
+ 
+             const patchData = JSON.parse(text);
++            await this.loadPatch(patchData, opts, revision);
+             this.system.undoManager?.clear();
+-            await this.loadPatch(patchData, opts);   // ⭐ проброс
+ 
+             return { success: true, filename: `${name}.json`, data: patchData };
+         } catch (error) {
+@@ -683,11 +530,12 @@ export class PatchLoader {
+ 
+             triggerFileInput(input, async (file) => {
+                 try {
+-                    this.system.undoManager?.clear();
++                    const revision = ++this._loadRevision;
+                     const text = await file.text();
+                     const patchData = JSON.parse(text);
+ 
+-                    await this.loadPatch(patchData);
++                    await this.loadPatch(patchData, {}, revision);
++                    this.system.undoManager?.clear();
+                     resolve({ success: true, filename: file.name, data: patchData });
+ 
+                 } catch (error) {
+diff --git a/src/csound/CsoundEngine.js b/src/csound/CsoundEngine.js
+index bad6e51..4d0e313 100644
+--- a/src/csound/CsoundEngine.js
++++ b/src/csound/CsoundEngine.js
+@@ -3,12 +3,11 @@
+ // Единая точка работы с Csound.
+ // Все обращения к Csound-инстансу — только через этот класс.
+ //
+-// Runtime: @csound/browser 7.0.0-beta33, loaded from unpkg.
++// The build ships the pinned Csound runtime with its embedded WASM.
+ import { getPulvisQuality } from '../ui/PulvisPanel.js';
+ import { GrainSamples } from './GrainSamples.js';
+ import { localizePulvis as localize } from '../utils/locale.js';
+ export const CSOUND_VERSION = '7.0.0-beta33';
+-export const CSOUND_CDN = `https://www.unpkg.com/@csound/browser@${CSOUND_VERSION}/dist/csound.js`;
+ 
+ export const AUDIO_SETTINGS_KEY = 'csmodular:audio-settings';
+ export const AUDIO_BUFFERS = [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
+@@ -134,7 +133,8 @@ export class CsoundEngine {
+         try {
+             await this._destroyInstance();              mark('destroy');
+ 
+-            const { Csound } = await import(/* @vite-ignore */ CSOUND_CDN);
++            const runtimeUrl = `/csound/runtime/${CSOUND_VERSION}/csound.js`;
++            const { Csound } = await import(/* @vite-ignore */ runtimeUrl);
+             mark('import');
+ 
+             this.instance = await Csound();
+diff --git a/src/csound/GrainSamples.js b/src/csound/GrainSamples.js
+index d6d1ff0..e024bb8 100644
+--- a/src/csound/GrainSamples.js
++++ b/src/csound/GrainSamples.js
+@@ -18,8 +18,8 @@ export class GrainSamples {
+         if (!file || typeof file.arrayBuffer !== 'function' || !Number.isFinite(file.size) || file.size < 44) throw new Error(localize({"en":"Choose a valid WAV file.","zh":"请选择有效的 WAV 文件。","ru":"Выберите корректный файл WAV."}));
+         if (file.size > GrainSamples.MAX_FILE_BYTES) throw new Error(localize({"en":"Each WAV file must be no larger than 256 MiB.","zh":"单个 WAV 文件不能超过 256 MiB。","ru":"Размер одного WAV не должен превышать 256 МиБ."}));
+         const previous = this.slots.get(slot);
+-        const sessionBytes = [...this.slots.values()].reduce((sum, entry) => sum + entry.bytes.length, 0)
+-            - (previous?.bytes.length ?? 0);
++        const sessionBytes = [...this.slots.values()].reduce((sum, entry) => sum + entry.sourceSize, 0)
++            - (previous?.sourceSize ?? 0);
+         if (sessionBytes + file.size > GrainSamples.MAX_SESSION_BYTES) throw new Error(localize({"en":"This session supports up to 512 MiB of WAV files. Reload the app to clear samples.","zh":"当前会话最多可载入 512 MiB 的 WAV 文件，请先关闭应用后重新选择文件。","ru":"В одном сеансе можно загрузить до 512 МиБ WAV. Перезагрузите приложение, чтобы очистить сэмплы."}));
+         const bytes = new Uint8Array(await file.arrayBuffer());
+         if (bytes.length !== file.size) throw new Error(localize({"en":"Could not read the complete file. Retry or choose a smaller WAV.","zh":"无法完整读取该文件，请重试或选择较小的 WAV 文件。","ru":"Не удалось прочитать файл полностью. Повторите попытку или выберите WAV меньшего размера."}));
+@@ -27,11 +27,19 @@ export class GrainSamples {
+         const tag = offset => String.fromCharCode(...bytes.subarray(offset, offset + 4));
+         if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error(localize({"en":"Expected RIFF/WAVE. RF64 and big-endian WAV are not supported.","zh":"文件不是标准 RIFF/WAVE 格式；暂不支持 RF64 和大端 WAV。","ru":"Требуется RIFF/WAVE. RF64 и WAV с обратным порядком байтов не поддерживаются."}));
+         const riffEnd = 8 + view.getUint32(4, true);
+-        let format, frames = 0;
+-        for (let offset = 12; offset + 8 <= riffEnd && offset + 8 <= bytes.length;) {
+-            const size = view.getUint32(offset + 4, true), start = offset + 8;
+-            if (riffEnd > bytes.length || start + size > riffEnd) throw new Error(localize({"en":"WAV data is incomplete; the file may be damaged.","zh":"WAV 文件数据不完整，文件可能已损坏。","ru":"Данные WAV неполны; возможно, файл повреждён."}));
+-            if (tag(offset) === 'fmt ' && size >= 16) {
++        const damaged = () => new Error(localize({
++            en: 'The WAV has missing, out-of-order or damaged chunks.',
++            zh: 'WAV 数据块缺失、顺序错误或已损坏。',
++            ru: 'Блоки WAV повреждены, отсутствуют или расположены в неверном порядке.',
++        }));
++        if (riffEnd < 12 || riffEnd > bytes.length) throw damaged();
++        let format, dataStart, frames = 0;
++        for (let offset = 12; offset < riffEnd;) {
++            if (offset + 8 > riffEnd) throw damaged();
++            const chunk = tag(offset), size = view.getUint32(offset + 4, true), start = offset + 8;
++            if (start + size > riffEnd) throw damaged();
++            if (chunk === 'fmt ') {
++                if (format || size < 16) throw damaged();
+                 let code = view.getUint16(start, true);
+                 if (code === 0xfffe && size >= 40) {
+                     const tail = [0x80, 0x00, 0x00, 0xaa, 0x00, 0x38, 0x9b, 0x71];
+@@ -46,7 +54,11 @@ export class GrainSamples {
+                 format = { code, channels: view.getUint16(start + 2, true),
+                     rate: view.getUint32(start + 4, true), align: view.getUint16(start + 12, true), bits: view.getUint16(start + 14, true) };
+             }
+-            if (tag(offset) === 'data') frames += size;
++            if (chunk === 'data') {
++                if (!format || dataStart !== undefined) throw damaged();
++                dataStart = start;
++                frames = size;
++            }
+             offset = start + size + size % 2;
+         }
+         if (!format || ![1, 3].includes(format.code) || ![1, 2].includes(format.channels)
+@@ -64,7 +76,42 @@ export class GrainSamples {
+         if (sessionFrames + frameCount > GrainSamples.MAX_SESSION_FRAMES) {
+             throw new Error(localize({"en":"Decoded samples exceed 48 million mono frames. Reload the app and load fewer or shorter samples.","zh":"当前会话的采样总时长或采样率过高。单声道解码缓冲最多支持 4,800 万帧；请关闭应用并减少已载入采样。","ru":"Превышен предел 48 миллионов монофонических кадров. Перезагрузите приложение и загрузите меньше сэмплов или укоротите их."}));
+         }
+-        const entry = { bytes, frames: frameCount, name: file.name, path: `grain-${slot}-${++this.revision}.wav` };
++        // Check the IEEE encoding before publication. Preserve all finite sample bytes.
++        if (format.code === 3) {
++            const width = format.bits / 8;
++            const exponent = width === 4 ? 0x7f80 : 0x7ff0;
++            for (let pos = dataStart + width - 2; pos < dataStart + frames; pos += width) {
++                if ((view.getUint16(pos, true) & exponent) === exponent) throw new Error(localize({
++                    en: 'This WAV contains NaN or infinite samples. Export it again with finite levels.',
++                    zh: '该 WAV 含有 NaN 或无穷大的采样值，请重新导出有效电平的文件。',
++                    ru: 'WAV содержит значения NaN или бесконечность. Экспортируйте его с конечными уровнями.',
++                }));
++            }
++        }
++        // GEN01 only needs the uncompressed samples. Give its decoder a canonical
++        // container so ancillary metadata never changes how the data is interpreted.
++        const padding = frames % 2;
++        const canonicalSize = 44 + frames + padding;
++        let audioBytes = bytes;
++        if (dataStart !== 44 || bytes.length !== canonicalSize || view.getUint16(20, true) !== format.code ||
++            view.getUint32(28, true) !== format.rate * format.align || riffEnd !== canonicalSize) {
++            audioBytes = new Uint8Array(canonicalSize);
++            const header = new DataView(audioBytes.buffer);
++            audioBytes.set(bytes.subarray(0, 4));
++            audioBytes.set([87, 65, 86, 69, 102, 109, 116, 32], 8); // WAVEfmt
++            audioBytes.set([100, 97, 116, 97], 36); // data
++            header.setUint32(4, canonicalSize - 8, true);
++            header.setUint32(16, 16, true);
++            header.setUint16(20, format.code, true);
++            header.setUint16(22, format.channels, true);
++            header.setUint32(24, format.rate, true);
++            header.setUint32(28, format.rate * format.align, true);
++            header.setUint16(32, format.align, true);
++            header.setUint16(34, format.bits, true);
++            header.setUint32(40, frames, true);
++            audioBytes.set(bytes.subarray(dataStart, dataStart + frames), 44);
++        }
++        const entry = { bytes: audioBytes, sourceSize: file.size, frames: frameCount, name: file.name, path: `grain-${slot}-${++this.revision}.wav` };
+         this.slots.set(slot, entry);
+         return entry;
+     }
+diff --git a/vite.config.js b/vite.config.js
+index 4f10b38..f765b04 100644
+--- a/vite.config.js
++++ b/vite.config.js
+@@ -1,5 +1,6 @@
+ // vite.config.js
+ import { defineConfig } from 'vite'
++import { createRequire } from 'node:module'
+ import { resolve } from 'path'
+ import fs from 'fs'
+ import path from 'path'
+@@ -179,6 +180,28 @@ export default defineConfig(({ mode }) => ({
+ 
+   plugins: [
+     stableModulesOnly(),
++    {
++      name: 'local-csound-runtime',
++      configureServer(server) {
++        const require = createRequire(import.meta.url)
++        const url = `/csound/runtime/${pkg.devDependencies['@csound/browser']}/csound.js`
++        const runtime = fs.readFileSync(require.resolve('@csound/browser/dist/csound.js'))
++        server.middlewares.use((req, res, next) => {
++          if (req.url?.split('?')[0] !== url) return next()
++          res.setHeader('Content-Type', 'text/javascript; charset=utf-8')
++          res.end(runtime)
++        })
++      },
++      generateBundle() {
++        const require = createRequire(import.meta.url)
++        const fileName = `csound/runtime/${pkg.devDependencies['@csound/browser']}/csound.js`
++        this.emitFile({ type: 'asset', fileName, source: fs.readFileSync(require.resolve('@csound/browser/dist/csound.js')) })
++        for (const name of ['LICENSE', 'THIRD_PARTY.md']) {
++          const source = fs.readFileSync(require.resolve(`@csound/browser/${name}`))
++          this.emitFile({ type: 'asset', fileName: `licenses/csound/${name}`, source })
++        }
++      },
++    },
+   ],
+ 
+   server: {
