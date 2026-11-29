@@ -16,7 +16,6 @@
 
 Установщик проверяет CsModular 0.2.0 и помещает Pulvis в библиотеку Documents текущего пользователя. В пакет входят готовые интерфейс, OLED, меню Pulvis и загрузчик WAV для Sample; для этого не нужно менять файлы CsModular. Runtime также заранее загружает закреплённую версию Csound, пока пользователь работает над проектом, чтобы сократить ожидание перед первым запуском; медленная или ограниченная сеть всё ещё может задержать холодный старт.
 
-Pulvis 0.0.6 уже выпущен. Установочный пакет для вашей платформы можно скачать в [релизах Pulvis](https://github.com/NJyutong/csmodular-pulvis/releases).
 
 <p align="center">
   <a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="Настольный выпуск CsModular 0.2.0"></a>
