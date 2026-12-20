@@ -4,15 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       host_repository:
-        description: Owner/repository containing the clean and installed host snapshots
+        description: Upstream CsModular repository
+        default: gleb812/csmodular
         required: true
         type: string
       host_source_ref:
-        description: Git ref for the clean host baseline
+        description: Stock CsModular 0.2.2 for audio tests
+        default: v0.2.2
         required: true
         type: string
       host_ui_ref:
-        description: Git ref for the installed host UI snapshot
+        description: Stock CsModular 0.2.2 for UI tests
+        default: v0.2.2
         required: true
         type: string
 
@@ -35,7 +38,7 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.HOST_CHECKOUT_TOKEN || github.token }}
 
-      - name: Check out installed host UI snapshot
+      - name: Check out stock host for UI tests
         uses: actions/checkout@v4
         with:
           repository: ${{ inputs.host_repository }}
@@ -50,6 +53,11 @@ jobs:
 
       - name: Install declared plugin dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Install host dependencies
+        run: |
+          npm ci --prefix host-source --no-audit --no-fund
+          npm ci --prefix host-ui --no-audit --no-fund
 
       - name: Run host compatibility and regression suite
         env:
