@@ -14,7 +14,7 @@
 
 ## Installation
 
-[Pulvis 0.0.7](release-notes/0.0.7.md) is in development exclusively for [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2). The published Pulvis 0.0.6 downloads below require CsModular 0.2.0. Neither version requires a host patch.
+[Pulvis 0.0.7](release-notes/0.0.7.md) supports only [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2). The published Pulvis 0.0.6 downloads below require CsModular 0.2.0. Neither version requires a host patch.
 
 First download and install the official CsModular 0.2.0 desktop host. Click the image to open its release page.
 

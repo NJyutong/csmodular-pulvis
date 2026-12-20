@@ -14,7 +14,7 @@
 
 ## 安装与卸载
 
-[Pulvis 0.0.7](release-notes/0.0.7.md) 开发版仅适用于 [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2)。下方提供的是已发布的 Pulvis 0.0.6，仅适用于 CsModular 0.2.0。两个版本都无需给宿主打补丁。
+[Pulvis 0.0.7](release-notes/0.0.7.md) 仅适用于 [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2)。下方提供的是已发布的 Pulvis 0.0.6，仅适用于 CsModular 0.2.0。两个版本都无需给宿主打补丁。
 
 请先下载并安装官方 CsModular 0.2.0 桌面版。点击图片打开宿主发布页。
 
