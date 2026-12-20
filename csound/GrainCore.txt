@@ -115,6 +115,7 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
     kNextTrigger init -1
     kPreviousTimeOffset init 0
     kCarrier init 0
+    kCarrierFrames init 0
     ; Display-only peak history in physical ring order. Capture it alongside the audio.
     kRingPeak[] init 192
     kCapturedPeak[] init 192
@@ -143,6 +144,13 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
     aBlockFrac = (aRamp + 1) / iBlock
 
     kFrames = max(2, int(kFrames))
+    ; Preserve normalized phase when the project oscillator switches table size.
+    if iMode == 2 && kCarrierFrames != kFrames then
+        if kCarrierFrames > 0 then
+            kCarrier = kCarrier * kFrames / kCarrierFrames
+        endif
+        kCarrierFrames = kFrames
+    endif
     kDensity limit kDensity, 0, 200
     kSizeMs limit kSizeMs, 2, 500
     kPosition limit kPosition, 0, 1
@@ -640,8 +648,8 @@ opcode CMGrainCoreExtended, aa, aikkkkkkkkkkkkkkkkkkkkkoOOOOOOO
         kSourceNow = kSource[kSlot]
         kSourceLengthNow = kSourceLength[kSlot]
         kSeamWidthNow = kSeamWidth[kSlot]
-        if iMode == 2 then
-            ; Oscillator tables are already band-limited by their harmonic bank;
+        if iMode == 2 && (kSourceNow < 1000 || kSourceNow > 1127) then
+            ; Built-ins use a harmonic bank. Project tables use the rate-aware reader below.
             ; Eco mode uses direct linear tableikt (no sinc/cubic dispatcher); Balanced/Studio use cubic.
             if kQualityEff == 1 then
                 aSample tableikt aIndex, kSourceNow, 0, 0, 1
