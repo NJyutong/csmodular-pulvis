@@ -429,7 +429,7 @@ index 281bc9f..7f015e7 100644
          const isUser = this.libraryGroups[libName]?.source === 'user';
  
 diff --git a/src/ui/ModuleContextMenu.js b/src/ui/ModuleContextMenu.js
-index 0485eda..dde3b70 100644
+index 0485eda..51705f8 100644
 --- a/src/ui/ModuleContextMenu.js
 +++ b/src/ui/ModuleContextMenu.js
 @@ -1,8 +1,9 @@
@@ -495,7 +495,7 @@ index 0485eda..dde3b70 100644
 +      links.append(term, value);
 +    };
 +    addLink({ en: 'Project website', zh: '项目网址', ru: 'Сайт проекта' }, url, url);
-+    addLink({ en: 'License', zh: '许可证', ru: 'Лицензия' }, 'MIT', url + '/blob/HEAD/LICENSE');
++    addLink({ en: 'License', zh: '许可证', ru: 'Лицензия' }, 'GPL-3.0', url + '/blob/HEAD/LICENSE');
 +    const copyright = document.createElement('small');
 +    copyright.textContent = '© 2026 Zhang Shengwei';
 +    const close = document.createElement('button');
