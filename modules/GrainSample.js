@@ -10,8 +10,35 @@ export const GrainSampleModule = {
     "category": "sample",
     "status": "passable",
     "pulvisStudio": true,
-    "pulvisRuntimeBootstrap": (typeof window !== 'undefined' && window.__TAURI_INTERNALS__?.invoke && (window.__PULVIS_RUNTIME_PROMISE__ ||= window.__TAURI_INTERNALS__.invoke('plugin:fs|read_text_file', { path: 'CsModular/libraries/pulvis/runtime/PulvisRuntime.js', options: { baseDir: 6 } }).then(data => { const source = typeof data === 'string' ? data : new TextDecoder().decode(data); return new Function(source)(); }).catch(error => { window.__PULVIS_RUNTIME_PROMISE__ = null; console.error('[Pulvis] Could not load the installed UI runtime:', error); }))),
-    "pulvisVersion": "0.0.6",
+    "pulvisRuntimeBootstrap": (typeof window !== 'undefined' && window.modularSystemInstance?.csoundEngine?.getScopeVersion &&
+        (window.__PULVIS_RUNTIME_PROMISE__ ||= (async () => {
+            const system = window.modularSystemInstance || window.modularSystem || window.system;
+            (function attachSettingsRestore(loader) {
+    if (!loader || typeof loader.configureModule !== 'function' || loader.__pulvisSettingsRestore) return;
+    const configure = loader.configureModule;
+    function configureWithSettings(panel, definition, ...rest) {
+        const result = configure.call(this, panel, definition, ...rest);
+        if (typeof panel?.restorePulvisSettings === 'function') {
+            panel.restorePulvisSettings(definition?.pulvisSettings);
+        } else if (panel?.library === 'pulvis' && definition?.pulvisSettings) {
+            panel.__pulvisPendingSettings = definition.pulvisSettings;
+        }
+        return result;
+    }
+    loader.configureModule = configureWithSettings;
+    loader.__pulvisSettingsRestore = true;
+})(system?.patchLoader);
+            if (!window.__TAURI_INTERNALS__?.invoke) return import('/libraries/pulvis/runtime/PulvisRuntime.js');
+            const data = await window.__TAURI_INTERNALS__.invoke('plugin:fs|read_text_file', {
+                path: 'CsModular/libraries/pulvis/runtime/PulvisRuntime.js', options: { baseDir: 6 }
+            });
+            const source = typeof data === 'string' ? data : new TextDecoder().decode(data);
+            return new Function(source)();
+        })().catch(error => {
+            window.__PULVIS_RUNTIME_PROMISE__ = null;
+            console.error('[Pulvis] Could not load the installed UI runtime:', error);
+        }))),
+    "pulvisVersion": "0.0.7",
     "width": 500,
     "height": 300,
     "gridHeight": 20,
@@ -156,6 +183,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Grains/s CV",
+            "alias": "density",
+            "isDefault": true,
             "connectorNameI18n": {
                 "en": "Grains/s CV",
                 "zh": "颗粒/秒 调制输入",
@@ -194,6 +223,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Size ms CV",
+            "alias": "size",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Size ms CV",
                 "zh": "粒长 ms 调制输入",
@@ -232,6 +263,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Position CV",
+            "alias": "position",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Position CV",
                 "zh": "采样位置 调制输入",
@@ -270,6 +303,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Pos. jitter CV",
+            "alias": "posjitter",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Pos. jitter CV",
                 "zh": "位置抖动 调制输入",
@@ -310,6 +345,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Pitch st CV",
+            "alias": "pitch",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Pitch st CV",
                 "zh": "音高（半音） 调制输入",
@@ -348,6 +385,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Pitch jitter CV",
+            "alias": "pitchjitter",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Pitch jitter CV",
                 "zh": "音高抖动 st 调制输入",
@@ -391,6 +430,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Window CV",
+            "alias": "window",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Window CV",
                 "zh": "颗粒包络 调制输入",
@@ -429,6 +470,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Pan CV",
+            "alias": "pan",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Pan CV",
                 "zh": "声像 调制输入",
@@ -467,6 +510,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Pan spread CV",
+            "alias": "spread",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Pan spread CV",
                 "zh": "声像扩展 调制输入",
@@ -510,6 +555,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Hold pos. CV",
+            "alias": "freeze",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Hold pos. CV",
                 "zh": "锁定位置 调制输入",
@@ -550,6 +597,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Output dB CV",
+            "alias": "level",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Output dB CV",
                 "zh": "输出电平 dB 调制输入",
@@ -637,6 +686,7 @@ export const GrainSampleModule = {
             "y": 136,
             "jackType": "control",
             "bandwidth": "static",
+            "alias": "scan",
             "ConnectorName": "Scan %/s CV",
             "connectorNameI18n": {
                 "en": "Scan %/s CV",
@@ -676,6 +726,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Time jitter % CV",
+            "alias": "timejitter",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Time jitter % CV",
                 "zh": "时间散布 % 调制输入",
@@ -719,6 +771,8 @@ export const GrainSampleModule = {
             "jackType": "control",
             "bandwidth": "static",
             "ConnectorName": "Direction CV",
+            "alias": "reverse",
+            "isDefault": false,
             "connectorNameI18n": {
                 "en": "Direction CV",
                 "zh": "播放方向 调制输入",
@@ -753,6 +807,8 @@ export const GrainSampleModule = {
             "id": "201",
             "x": 426,
             "y": 274,
+            "alias": "l",
+            "isDefault": true,
             "jackType": "audio",
             "bandwidth": "static",
             "ConnectorName": "L",
@@ -780,6 +836,8 @@ export const GrainSampleModule = {
             "id": "202",
             "x": 468,
             "y": 274,
+            "alias": "r",
+            "isDefault": false,
             "jackType": "audio",
             "bandwidth": "static",
             "ConnectorName": "R",

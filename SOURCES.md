@@ -1,5 +1,44 @@
 # Provenance and license decisions
 
+## Pulvis license
+
+Copyright © 2026 Zhang Shengwei
+
+Pulvis is distributed under the [GNU General Public License, version 3 only](LICENSE)
+(`GPL-3.0-only`). The following notices apply to the identified components.
+Distribute this file alongside `LICENSE` with the plugin.
+
+## MIT notices for included components
+
+The notice below covers the original CsModular UI files listed under
+“User-library UI runtime” and the original installer code from the staging
+repository described under “P2 desktop installer integration”.
+
+```text
+MIT License
+
+Copyright (c) 2026 Gleb Rogozinski (CsModular UI files)
+Copyright (c) 2026 Zhang Shengwei (original installer code)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Download button artwork
 
 The Windows, macOS and Linux download buttons were drawn for the Pulvis manuals. The Apple and Linux silhouettes are rasterized from Font Awesome Free 6.7.2 by Fonticons, Inc. Their size and color were adapted to the buttons. Font Awesome licenses its icon artwork under CC BY 4.0. [Font Awesome source and license](https://github.com/FortAwesome/Font-Awesome/blob/6.7.2/LICENSE.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -31,12 +70,11 @@ SHA-256 values are recorded in `reference-files.json` in the standalone plugin.
 The cross-platform Tauri installer UI, icons, Rust package, and build workflow were
 integrated from the local `csmodular-granular-upload-stage` repository at commit
 `c6e003d`. That repository declares MIT in its root `LICENSE` and lists Zhang
-Shengwei as the Cargo package author. Its MIT attribution is retained here. The
+Shengwei as the Cargo package author. The notice above covers that code. The
 installer bundles the original granular files from this repository; it does not
 bundle the CsModular host or any third-party DSP source. Dependencies remain
-external Cargo/npm packages with their own license terms. The host patch remains
-the P1-accepted formal-repository version because it passed the isolated-host P0/P1
-checks; broader staging-only context-menu and color-picker changes were not copied.
+external Cargo/npm packages with their own license terms. The current plugin
+loads as a self-contained user library on stock CsModular.
 
 ## Studio UI & host integration updates (2026-11-20)
 
@@ -44,7 +82,7 @@ Original matte graphite widescreen (`500 × 300`) canvas panel rendering (`src/u
 read-only rendering of Csound source, grain activity, oscilloscope and left-output FFT tables (`giScope_*` / `giSpectrum_*`),
 HiDPI canvas alignment (`main.js`), rounded Pulvis language menu (`src/ui/module-menu.css`),
 and HSL/RGB/hex panel color tinting with theme reset (`src/ui/ModuleContextMenu.js`) were
-authored directly for the Pulvis host integration patch (`integration/csmodular.patch`).
+authored for the original Pulvis integration. They now ship in the plugin runtime.
 No third-party UI assets, fonts, audio files, or demo WAV files are bundled.
 
 ## User-library UI runtime (2026-11-28)
@@ -54,10 +92,9 @@ The installer runtime packages the existing Pulvis UI implementation from the lo
 `src/ui/ModuleContextMenu.js`, `src/ui/ColorPicker.js`,
 `src/ui/positionContextMenu.js`, `src/ui/module-menu.css`, and
 `src/utils/locale.js`. The Pulvis panel, its OLED rendering, and shared menu styles
-were copied unchanged. The only change to `ModuleContextMenu.js` points the About
-icon at its embedded Pulvis image so it works from the user library. These host UI
-files are covered by the CsModular MIT license (`Copyright (c) 2026 Gleb
-Rogozinski`), whose notice is retained in this distribution's `LICENSE`. The new
+were copied unchanged. The About dialog in `ModuleContextMenu.js` uses the
+embedded Pulvis icon and links to the Pulvis GPL-3.0 license. The original
+CsModular UI files retain Gleb Rogozinski’s MIT notice above. The Pulvis
 runtime bootstrap and compatibility bridge are Pulvis integration code; they wrap
 the stock module menu instead of replacing it. No CsModular host files were changed.
 
@@ -73,13 +110,13 @@ The 0.0.6 backend engine rewrite in `csound/GrainCore.txt` (`CMGrainCoreExtended
 
 ## Host
 
-The current integration targets upstream [CsModular v0.2.0](https://github.com/gleb812/csmodular/releases/tag/v0.2.0), commit `dcd8a52`.
+Pulvis 0.0.7 targets upstream [CsModular v0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2), commit `c690665`. The [host interface notes](docs/CSMODULAR-0.2.2.md) identify the separate 0.2.2 revision with project tables.
 
 The original supplied CsModular tree reported version 0.1.5. Its README says MIT and refers
 to `LICENSE`, but that file was absent in the supplied tree. The original tree
 was recorded in local Git commit `10136ca` before implementation. No substitute
 upstream copyright notice was invented. The plugin LICENSE covers original
-granular additions, not the host or context lines in the integration patch.
+granular additions. The host retains its own license.
 
 The actual runtime constant is `@csound/browser@7.0.0-beta33`, overriding an old
 6.18.7 comment. The test-only pinned npm package has its own Apache-2.0 LICENSE
@@ -165,5 +202,4 @@ isolated opcode probe; the production block renderer does not use it:
 [ftgentmp](https://csound.com/docs/manual/ftgentmp.html), and
 [function tables](https://csound.com/docs/manual/TableTop.html).
 
-The plugin's MIT notice is shipped beside its public library files. Reference
-source trees remain outside both project Git repositories.
+Reference source trees remain outside both project Git repositories.
