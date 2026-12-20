@@ -14,37 +14,33 @@
 
 ## Installation
 
-[Pulvis 0.0.7](release-notes/0.0.7.md) supports only [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2). The published Pulvis 0.0.6 downloads below require CsModular 0.2.0. Neither version requires a host patch.
+**Pulvis 0.0.7 requires [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2).** [Release notes](release-notes/0.0.7.md)
 
-First download and install the official CsModular 0.2.0 desktop host. Click the image to open its release page.
+Install and close CsModular. Find version 0.0.7 on the [Pulvis releases page](https://github.com/NJyutong/csmodular-pulvis/releases) and choose the installer for your system and processor.
 
-<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.0 desktop release"></a></p>
-
-Close CsModular after installing the host, then choose the Pulvis 0.0.6 installer for your system and processor.
+<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.2"><img src="assets/downloads/csmodular-host.png" width="231" alt="CsModular 0.2.2 desktop release"></a></p>
 
 <p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="Download Pulvis 0.0.6 for Windows x64"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Download Pulvis 0.0.6 for Windows ARM64"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/windows-x64.png" width="231" alt="View Pulvis releases for Windows x64"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/windows-arm64.png" width="231" alt="View Pulvis releases for Windows ARM64"></a>
 </p>
 
 On Windows, double-click the downloaded `.exe` and follow the installer. It finds the current user's Documents library automatically. Choose x64 for Intel or AMD PCs, or ARM64 for Windows on Arm.
 
 <p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Apple Silicon"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Download Pulvis 0.0.6 for macOS Intel"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/macos-arm64.png" width="231" alt="View Pulvis releases for macOS Apple Silicon"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/macos-x64.png" width="231" alt="View Pulvis releases for macOS Intel"></a>
 </p>
 
 On macOS, double-click the downloaded `.pkg` and follow the installer. Choose Apple Silicon for an M-series Mac or Intel for an Intel Mac.
 
-<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Download Pulvis 0.0.6 for Linux amd64"></a></p>
+<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/linux-x64.png" width="231" alt="View Pulvis releases for Linux amd64"></a></p>
 
-On Linux, double-click the downloaded `.deb` to open your desktop's software installer, then choose **Install**. If your desktop does not support opening local `.deb` files, Debian or Ubuntu users can run `sudo apt install ./Pulvis-0.0.6-linux-x64.deb` from the download folder.
+On Linux, double-click the downloaded `.deb` to open your desktop's software installer, then choose **Install**. If your desktop does not support opening local `.deb` files, Debian or Ubuntu users can run `sudo apt install ./Pulvis-0.0.7-linux-x64.deb` from the download folder.
 
-Pulvis 0.0.6 installers accept CsModular 0.2.0 only and install the panel, OLED, module-menu runtime, and Sample WAV loader in the signed-in user's system-resolved `Documents/CsModular/libraries/pulvis`. They do not modify the CsModular app bundle, source, or global library index. If the host version does not match, the installer offers a download button for CsModular or Pulvis. The runtime preloads the host's pinned Csound module to reduce first-play delay; a slow or restricted network can still affect a cold start.
+Pulvis installs in `Documents/CsModular/libraries/pulvis`. Reopen CsModular, press Space and choose a module under **Pulvis**.
 
-On a compatible installation, reopen CsModular and press **Space**. The module browser should list the three modules under **Pulvis**. Loading a module attaches its Pulvis panel and OLED and adds Pulvis display controls to the host's module context menu.
-
-Pulvis 0.0.6 · [Source archive](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-source.zip) · [SHA256SUMS.txt](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/SHA256SUMS.txt) · [Release history](https://github.com/NJyutong/csmodular-pulvis/releases)
+[Source archive, checksums, and release history](https://github.com/NJyutong/csmodular-pulvis/releases)
 
 <details>
 <summary>Removal</summary>
@@ -79,7 +75,7 @@ During playback, Grain Osc shows its carrier and output waveform, Grain Freeze s
 - **Panel color:** Tint any Pulvis module with 32 color presets, or click **↺ Follow theme** to restore the default matte graphite look.
 - **Portable projects:** Use **Export portable project…** to include the patch and its WAV files in one `.pulvispack` file. Use **Open portable project…** on another computer to restore them.
 - **About:** View Pulvis version, website, copyright, and the GPL-3.0 license.
-- **0.0.6 Upgraded Engine & Options:** Fully upgraded Csound granular DSP core (unified 128-slot branchless voice pool, precomputed Hann/Blackman window tables, instantaneous envelope overlap normalization, soft-knee feedback saturation, and up to `3.88×` faster Eco CPU tier). Right-click to configure pitch quantization (**Relative interval** or **Lock to key** with root & scale; per-slot **Sample root + fine detune** on Grain Sample), **Tempo sync** to host BPM (`1/1`–`1/32`), **Wet tone** (Grain Freeze wet-only tilt), and **CPU mode** (**Auto** by device, or manual Balanced / Eco / Studio HQ). Hold `Alt` and click any knob or readout to type an exact value.
+- **Performance controls:** Right-click the title to set pitch quantization, tempo sync and CPU mode. Grain Freeze also offers Wet Tone. Hold `Alt` and click a knob or readout to enter a value.
 
 ### Using Pulvis 0.0.7 with CsModular 0.2.2
 
@@ -129,6 +125,6 @@ Small jacks beside knobs and selectors accept additive control-rate CV modulatio
 
 Copyright © 2026 Zhang Shengwei
 
-Pulvis is distributed under the **[GNU General Public License, version 3 only](LICENSE)** (`GPL-3.0-only`). The 0.0.6 downloads above predate this change. See the `LICENSE` file in each package for its terms.
+Pulvis is distributed under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only). Packages published before the license change include their applicable license file. See the LICENSE file in each package for its terms.
 
 The granular engine is an original Csound implementation. It contains no third-party DSP code or audio samples. [SOURCES.md](SOURCES.md) includes the copyright and license notices for Gleb Rogozinski’s CsModular UI code, the original installer, and other components.

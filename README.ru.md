@@ -14,37 +14,33 @@
 
 ## Установка и удаление
 
-[Pulvis 0.0.7](release-notes/0.0.7.md) поддерживает только [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2). Файлы Pulvis 0.0.6 ниже предназначены только для CsModular 0.2.0. Обе версии работают без исправлений хоста.
+**Pulvis 0.0.7 работает только с [CsModular 0.2.2](https://github.com/gleb812/csmodular/releases/tag/v0.2.2).** [Примечания к выпуску](release-notes/0.0.7.md)
 
-Сначала скачайте и установите официальный настольный CsModular 0.2.0. Нажмите на изображение, чтобы открыть страницу выпуска.
+Установите и закройте CsModular. Найдите версию 0.0.7 на [странице выпусков Pulvis](https://github.com/NJyutong/csmodular-pulvis/releases) и выберите пакет для своей системы и процессора.
 
-<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.0"><img src="assets/downloads/csmodular-host.png" width="231" alt="Настольный выпуск CsModular 0.2.0"></a></p>
-
-После установки хоста закройте CsModular и выберите установщик Pulvis 0.0.6 для своей системы и процессора.
+<p align="center"><a href="https://github.com/gleb812/csmodular/releases/tag/v0.2.2"><img src="assets/downloads/csmodular-host.png" width="231" alt="Настольный выпуск CsModular 0.2.2"></a></p>
 
 <p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-x64.exe"><img src="assets/downloads/windows-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · Windows x64"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-windows-arm64.exe"><img src="assets/downloads/windows-arm64.png" width="231" alt="Скачать Pulvis 0.0.6 · Windows ARM64"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/windows-x64.png" width="231" alt="Пакет Pulvis для Windows x64 на странице выпусков"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/windows-arm64.png" width="231" alt="Пакет Pulvis для Windows ARM64 на странице выпусков"></a>
 </p>
 
 В Windows дважды щёлкните загруженный файл `.exe` и следуйте инструкциям. Установщик сам найдёт каталог Documents текущего пользователя. Выберите x64 для ПК с Intel или AMD либо ARM64 для Windows on Arm.
 
 <p align="center">
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-arm64.pkg"><img src="assets/downloads/macos-arm64.png" width="231" alt="Скачать Pulvis 0.0.6 · macOS Apple Silicon"></a>
-  <a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-macos-x64.pkg"><img src="assets/downloads/macos-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · macOS Intel"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/macos-arm64.png" width="231" alt="Пакет Pulvis для macOS Apple Silicon на странице выпусков"></a>
+  <a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/macos-x64.png" width="231" alt="Пакет Pulvis для macOS Intel на странице выпусков"></a>
 </p>
 
 В macOS дважды щёлкните загруженный файл `.pkg` и следуйте инструкциям установщика. Для Mac с процессором серии M выберите Apple Silicon, для Mac на Intel — Intel.
 
-<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-linux-x64.deb"><img src="assets/downloads/linux-x64.png" width="231" alt="Скачать Pulvis 0.0.6 · Linux amd64"></a></p>
+<p align="center"><a href="https://github.com/NJyutong/csmodular-pulvis/releases"><img src="assets/downloads/linux-x64.png" width="231" alt="Пакет Pulvis для Linux amd64 на странице выпусков"></a></p>
 
-В Linux дважды щёлкните загруженный файл `.deb`, чтобы открыть графический установщик, и нажмите **Установить**. Если рабочая среда не открывает локальные `.deb`-файлы, в Debian или Ubuntu выполните команду из папки загрузки: `sudo apt install ./Pulvis-0.0.6-linux-x64.deb`.
+В Linux дважды щёлкните загруженный файл `.deb`, чтобы открыть графический установщик, и нажмите **Установить**. Если рабочая среда не открывает локальные `.deb`-файлы, в Debian или Ubuntu выполните команду из папки загрузки: `sudo apt install ./Pulvis-0.0.7-linux-x64.deb`.
 
-Установщик Pulvis 0.0.6 принимает только CsModular 0.2.0 и помещает панель, OLED, runtime меню модулей и загрузчик WAV для Sample в системный каталог Documents текущего пользователя `Documents/CsModular/libraries/pulvis`. Он не меняет приложение CsModular, исходный код или глобальный индекс библиотек. При несовпадении версии установщик предложит скачать совместимую версию CsModular или Pulvis. Runtime заранее загружает закреплённый модуль Csound хоста, сокращая ожидание перед первым запуском; медленная или ограниченная сеть всё ещё может задержать холодный старт.
+Каталог установки — `Documents/CsModular/libraries/pulvis`. Снова откройте CsModular, нажмите пробел и выберите модуль в разделе **Pulvis**.
 
-После установки совместимой версии откройте CsModular и нажмите **Пробел**. В браузере модулей должны появиться три модуля в разделе **Pulvis**. Runtime из пакета подключает готовые панель и OLED, добавляет параметры отображения Pulvis в меню хоста и реализует загрузку WAV для Sample без изменения файлов CsModular.
-
-Pulvis 0.0.6 · [Архив исходного кода](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/Pulvis-0.0.6-source.zip) · [SHA256SUMS.txt](https://github.com/NJyutong/csmodular-pulvis/releases/download/v0.0.6/SHA256SUMS.txt) · [История выпусков](https://github.com/NJyutong/csmodular-pulvis/releases)
+[Архив исходного кода, контрольные суммы и история выпусков](https://github.com/NJyutong/csmodular-pulvis/releases)
 
 <details>
 <summary>Удаление</summary>
@@ -78,7 +74,7 @@ Pulvis 0.0.6 · [Архив исходного кода](https://github.com/NJyu
 - **Язык:** переключает все панели и меню модулей Пульвис между **Русский**, **简体中文**, **English** и **По умолчанию (английский)** (выбор сохраняется на устройстве). Интерфейс CsModular доступен только на английском, поэтому язык Pulvis по умолчанию — английский; основной браузер модулей хоста также остаётся на английском.
 - **Цвет панели:** 32 оттенка для окраски корпуса и акцента модуля, а кнопка **↺ Как в теме** мгновенно возвращает исходный матовый графитовый цвет.
 - **О модуле:** версия, сайт проекта, сведения об авторских правах и лицензия GPL-3.0.
-- **Обновлённый движок и параметры (0.0.6):** ядро гранулярного синтеза Csound полностью обновлено (единый 128-слотовый пул без ветвлений, предвычисленные таблицы окон Ханна/Блэкмана, мгновенная нормализация по огибающей, мягкий ограничитель обратной связи и ускорение до `3,88×` в режиме Эко). В меню доступны квантизация высоты (**Относительный интервал** или **В тональность** с тоникой и ладом; в Grain Sample — **Основной тон слота и тонкая подстройка**), **Синхронизация BPM** с хостом (`1/1`–`1/32`), **Тон влажного сигнала** (только в Grain Freeze) и **Режим CPU** (**Авто** по устройству или вручную Баланс / Эко / Студия HQ). `Alt + клик` по ручке или полю значения открывает точный ввод с клавиатуры.
+- **Параметры исполнения.** Щёлкните правой кнопкой по заголовку, чтобы настроить квантование высоты, синхронизацию темпа и режим CPU. В Grain Freeze доступна настройка Wet Tone. Для точного ввода удерживайте `Alt` и нажмите на ручку или значение.
 
 ### Pulvis 0.0.7 в CsModular 0.2.2
 
@@ -129,6 +125,6 @@ Pulvis 0.0.6 · [Архив исходного кода](https://github.com/NJyu
 
 Copyright © 2026 Zhang Shengwei
 
-Плагин «Пульвис» распространяется на условиях **[Стандартной общественной лицензии GNU](LICENSE)** только версии 3 (`GPL-3.0-only`). Пакеты версии 0.0.6 по ссылкам выше выпущены до смены лицензии. Условия их использования указаны в файле `LICENSE` каждого пакета.
+Плагин «Пульвис» распространяется на условиях [Стандартной общественной лицензии GNU](LICENSE) только версии 3 (GPL-3.0-only). В пакетах, выпущенных до смены лицензии, находится соответствующий файл лицензии.
 
 Движок гранулярного синтеза написан на Csound без использования стороннего DSP-кода или аудиосэмплов. Сведения об авторских правах и лицензиях на код интерфейса CsModular (автор — Gleb Rogozinski), исходный установщик и другие компоненты приведены в [SOURCES.md](SOURCES.md).
