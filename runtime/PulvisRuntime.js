@@ -166,13 +166,22 @@
     const scale = choices.some((item) => item.idx === panel.pulvisScale) ? panel.pulvisScale : scaleMode ? 5 : 0;
     return { sourceRoot, scaleMode, scale };
   }
+  function projectWaves(system) {
+    return system?.wavetables instanceof Map && typeof system.addWavetable === "function" ? system.wavetables : null;
+  }
+  function validTableId(id) {
+    return Number.isInteger(id) && id >= 1e3 && id <= 1127;
+  }
+  function selectedWave(panel) {
+    const id = panel?.pulvisWavetable;
+    return validTableId(id) && projectWaves(panel.parentSystem)?.has(id) ? id : 0;
+  }
   function syncPulvisPanelChannels(panel) {
     const engine = panel?.parentSystem?.csoundEngine;
     if (!engine || engine.state !== "running") return;
     const key = `${panel.moduleId}:display`;
     const generator = panel.parentSystem?.csoundGen;
-    const scopes = [engine._pulvisScopes, generator?._pulvisScopeTables, generator?.pulvisScopeTables].find((candidate) => candidate?.has?.(key));
-    const id = scopes?.get(key);
+    const id = generator?._pulvisScopeTables?.get(key);
     if (!id || typeof engine.setChannel !== "function") return;
     const { sourceRoot, scaleMode, scale } = effectivePitchSettings(panel);
     const channels = {
@@ -183,6 +192,9 @@
       sync: panel.pulvisSync || 0,
       tone: panel.pulvisTone || 0
     };
+    if (panel.jsonName === "GrainOsc" && projectWaves(panel.parentSystem)) {
+      channels.wavetable = selectedWave(panel);
+    }
     return Promise.all(Object.entries(channels).map(([key2, value]) => engine.setChannel(`pulvis_${id}_${key2}`, value)));
   }
   function clampOption(value, min, max) {
@@ -190,6 +202,10 @@
     return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : 0;
   }
   function restorePulvisSettings(panel, settings) {
+    if (panel.jsonName === "GrainOsc") {
+      const id = settings?.wavetable;
+      panel.pulvisWavetable = validTableId(id) && projectWaves(panel.parentSystem)?.has(id) ? id : 0;
+    }
     if (!settings || typeof settings !== "object") return;
     panel.pulvisScaleMode = panel.jsonName !== "GrainFreeze" && settings.scaleMode === 1 ? 1 : 0;
     const choices = panel.pulvisScaleMode ? KEY_SCALES : REL_INTERVALS;
@@ -221,7 +237,10 @@
       if (engine?.state === "running") engine.setChannel?.("pulvis_quality", getPulvisQuality());
     } else {
       const number = Number(value) || 0;
-      if (key === "scale") panel.pulvisScale = Math.max(0, Math.min(7, Math.round(number)));
+      if (key === "wavetable") {
+        if (panel.jsonName !== "GrainOsc" || system?.locked) return;
+        panel.pulvisWavetable = validTableId(number) && projectWaves(system)?.has(number) ? number : 0;
+      } else if (key === "scale") panel.pulvisScale = Math.max(0, Math.min(7, Math.round(number)));
       else if (key === "scaleMode") {
         panel.pulvisScaleMode = number >= 1 ? 1 : 0;
         const choices = panel.pulvisScaleMode ? KEY_SCALES : REL_INTERVALS;
@@ -266,6 +285,21 @@
     };
     const sample = panel.jsonName === "GrainSample";
     const freeze = panel.jsonName === "GrainFreeze";
+    const waves = panel.jsonName === "GrainOsc" && projectWaves(system);
+    if (waves) {
+      const options = [[0, t({ en: "Built-in (Wave)", zh: "\u5185\u7F6E\uFF08\u6CE2\u5F62\u65CB\u94AE\uFF09", ru: "\u0412\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u0430\u044F (\u0412\u043E\u043B\u043D\u0430)" })]];
+      for (const id of [...waves.keys()].filter(validTableId).sort((a, b) => a - b)) {
+        const table = waves.get(id);
+        options.push([id, `WT ${id} \xB7 GEN ${table.gen} \xB7 ${table.size || system.wavetableSize}`]);
+      }
+      const select = addSelect(
+        { en: "Project table", zh: "\u5DE5\u7A0B\u6CE2\u8868", ru: "\u0422\u0430\u0431\u043B\u0438\u0446\u0430 \u043F\u0440\u043E\u0435\u043A\u0442\u0430" },
+        options,
+        selectedWave(panel),
+        (value) => applyPulvisEngineOption(panel, "wavetable", value)
+      );
+      select.disabled = Boolean(system.locked);
+    }
     if (sample) {
       const slot = Math.max(1, Math.min(8, Math.round(readPanelVal(panel, 14, 1))));
       const roots = [[0, t({ en: "Unset (Relative)", zh: "\u672A\u6307\u5B9A\uFF08\u76F8\u5BF9\uFF09", ru: "\u041D\u0435 \u0437\u0430\u0434\u0430\u043D (\u043E\u0442\u043D.)" })]];
@@ -398,6 +432,7 @@
     panel.pulvisSlotDetunes || (panel.pulvisSlotDetunes = {});
     panel.syncPulvisChannels = () => syncPulvisPanelChannels(panel);
     panel.getPulvisSettings = () => ({
+      ...panel.jsonName === "GrainOsc" && selectedWave(panel) ? { wavetable: panel.pulvisWavetable } : {},
       scale: panel.pulvisScale,
       scaleMode: panel.pulvisScaleMode,
       keyRoot: panel.pulvisKeyRoot,
@@ -405,7 +440,8 @@
       tone: panel.pulvisTone,
       slotRoots: { ...panel.pulvisSlotRoots },
       slotDetunes: { ...panel.pulvisSlotDetunes },
-      spectrum: Boolean(panel.pulvisFft)
+      spectrum: Boolean(panel.pulvisFft),
+      sampleManifest: panel.parentSystem?.csoundEngine?.grainSamples?.manifest?.() ?? null
     });
     panel.restorePulvisSettings = (settings) => restorePulvisSettings(panel, settings);
     attachPulvisPanelInteraction(panel);
@@ -548,6 +584,8 @@
     const lang = panel?.uiLanguage || getPulvisLanguage();
     const modName = panel?.jsonName || "";
     if (key === "Wave") {
+      const table = validTableId(v) ? v : selectedWave(panel);
+      if (table) return `WT ${table}`;
       const idx = Math.max(0, Math.min(3, Math.round(v)));
       const shortNames = lang === "zh" ? ["\u6B63\u5F26", "\u4E09\u89D2", "\u952F\u9F7F", "\u65B9\u6CE2"] : lang === "ru" ? ["\u0421\u0438\u043D", "\u0422\u0440\u0435\u0443\u0433", "\u041F\u0438\u043B\u0430", "\u041C\u0435\u0430\u043D\u0434\u0440"] : ["Sine", "Tri", "Saw", "Sq"];
       if (!detailed) return shortNames[idx];
@@ -677,22 +715,33 @@
     if (Number.isFinite(index)) return Math.max(1, Math.min(8, Math.round(index) + 1));
     return 0;
   }
-  function setPulvisSlotNumber(control, slot) {
-    if (typeof control?.setValue === "function" && !Array.isArray(control.items)) {
-      control.setValue(Math.max(1, Math.min(8, Math.round(slot))));
+  function editControl(panel, control, value) {
+    const system = panel.parentSystem;
+    if (system?.locked) return false;
+    const bus = system?.commandBus;
+    const parameter = control?.parameterId ?? control?.id;
+    if (panel.jsonId != null && parameter != null && bus?.has?.("set") && typeof bus.execute === "function") {
+      const addr = `${panel.jsonId}:${parameter}`;
+      void bus.execute("set", { addr, value }).then((reply) => {
+        if (!reply.ok) system.showNotification?.(reply.error);
+      });
       return true;
     }
-    return setChoiceIndex(control, Math.max(0, Math.min(7, Math.round(slot) - 1)));
+    if (control?.items?.length) return setChoiceIndex(control, value);
+    if (typeof control?.setValue !== "function") return false;
+    control.setValue(value);
+    return true;
   }
-  function cycleDisplayControl(control, count) {
-    if (Array.isArray(control?.items) && control.items.length) {
-      return setChoiceIndex(control, (getChoiceIndex(control) + 1) % Math.min(count, control.items.length));
+  function setPulvisSlotNumber(panel, control, slot) {
+    if (typeof control?.setValue === "function" && !Array.isArray(control.items)) {
+      return editControl(panel, control, Math.max(1, Math.min(8, Math.round(slot))));
     }
-    if (typeof control?.getValue === "function" && typeof control?.setValue === "function") {
-      control.setValue((Math.round(Number(control.getValue()) || 0) + 1) % count);
-      return true;
-    }
-    return false;
+    return editControl(panel, control, Math.max(0, Math.min(7, Math.round(slot) - 1)));
+  }
+  function cycleDisplayControl(panel, control, count) {
+    const choices = control.items?.length || count;
+    const next = (getChoiceIndex(control) + 1) % Math.min(choices, count);
+    return editControl(panel, control, next);
   }
   function trace(ctx, points, x, width, yAt, color, lineWidth = 1.3) {
     ctx.beginPath();
@@ -995,7 +1044,8 @@
       ctx.textBaseline = "middle";
       const pitch = frame && pitchToNoteAndHz(frame[10]);
       const oscHarmonics = frame && frame[659] ? frame[664] > 0 ? Math.round(frame[664]) : [24, 12, 6, 3, 1][frame[660]] ?? 1 : 1;
-      const detail = isOsc && frame ? ` \xB7 ${pitch.note} ${pitch.hz} \xB7 ${oscHarmonics}H` : "";
+      const harmonics = isOsc && frame && !validTableId(frame[659]) ? ` \xB7 ${oscHarmonics}H` : "";
+      const detail = isOsc && frame ? ` \xB7 ${pitch.note} ${pitch.hz}${harmonics}` : "";
       ctx.fillText(source + detail, scopeX, oy + 11, scopeW * 0.56);
       if (frame) {
         const state = frame[9] >= 0.5 ? tr("Hold", "\u9501\u5B9A", "\u0423\u0434\u0435\u0440\u0436.") : isOsc ? tr("Warp", "\u626D\u66F2", "\u0418\u0437\u0433\u0438\u0431") : frame[11] ? tr("Position", "\u4F4D\u7F6E", "\u041F\u043E\u0437\u0438\u0446\u0438\u044F") : tr("Record", "\u5F55\u5165", "\u0417\u0430\u043F\u0438\u0441\u044C");
@@ -1355,7 +1405,7 @@
     ctx.fillText(valueText, tx, ty + h / 2 + 0.3);
     ctx.restore();
   }
-  function selectPulvisWav(system, slot) {
+  function selectPulvisWav(system, slot, expectedHash = null) {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = ".wav,audio/wav,audio/wave,audio/x-wav";
@@ -1363,11 +1413,18 @@
       const file = input.files?.[0];
       if (!file) return;
       try {
-        await system.csoundEngine.loadGrainSample(slot, file);
+        await system.csoundEngine.loadGrainSample(
+          slot,
+          file,
+          expectedHash ? { expectedHash } : void 0
+        );
+        const bank = system.csoundEngine.grainSamples;
+        const entry = bank.slots.get(slot) || bank.pendingSlots?.get(slot);
+        if (expectedHash) bank.missingSlots = bank.missingSlots.filter((item) => item.slot !== slot);
         system.showNotification(localizePulvis({
-          en: `Loaded ${file.name} into slot ${slot}. It will be available until the app closes.`,
-          zh: `\u5DF2\u5C06 ${file.name} \u5BFC\u5165\u91C7\u6837\u69FD ${slot}\uFF0C\u5173\u95ED\u5E94\u7528\u540E\u9700\u8981\u91CD\u65B0\u5BFC\u5165\u3002`,
-          ru: `${file.name} \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D \u0432 \u0441\u043B\u043E\u0442 ${slot}. \u041F\u043E\u0441\u043B\u0435 \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u0435\u0433\u043E \u043D\u0443\u0436\u043D\u043E \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0441\u043D\u043E\u0432\u0430.`
+          en: entry?.pendingUntilStopped ? `${expectedHash ? "Original WAV restored" : "WAV checked"} for slot ${slot}. Stop playback to apply it${entry.persisted ? ". It is saved on this device." : ". It is available until the app closes."}` : expectedHash ? `Restored the original WAV for slot ${slot}${entry.persisted ? " and saved it on this device." : "; it is available until the app closes."}` : `Loaded ${file.name} into slot ${slot}${entry?.persisted ? ". Saved on this device." : ". Available until the app closes."}`,
+          zh: entry?.pendingUntilStopped ? `\u91C7\u6837\u69FD ${slot} \u7684${expectedHash ? "\u539F WAV \u5DF2\u5339\u914D" : "WAV \u5DF2\u9A8C\u8BC1"}\uFF0C\u505C\u6B62\u64AD\u653E\u540E\u751F\u6548${entry.persisted ? "\uFF0C\u6587\u4EF6\u5DF2\u4FDD\u5B58\u5728\u6B64\u8BBE\u5907\u3002" : "\uFF0C\u6587\u4EF6\u4EC5\u5728\u672C\u6B21\u5E94\u7528\u8FD0\u884C\u671F\u95F4\u53EF\u7528\u3002"}` : expectedHash ? `\u5DF2\u6062\u590D\u91C7\u6837\u69FD ${slot} \u7684\u539F WAV${entry?.persisted ? "\uFF0C\u5E76\u4FDD\u5B58\u5728\u6B64\u8BBE\u5907\u3002" : "\uFF1B\u6587\u4EF6\u4EC5\u5728\u672C\u6B21\u5E94\u7528\u8FD0\u884C\u671F\u95F4\u53EF\u7528\u3002"}` : `\u5DF2\u5C06 ${file.name} \u5BFC\u5165\u91C7\u6837\u69FD ${slot}${entry?.persisted ? "\uFF0C\u5DF2\u4FDD\u5B58\u5728\u6B64\u8BBE\u5907\u3002" : "\uFF0C\u4EC5\u5728\u672C\u6B21\u5E94\u7528\u8FD0\u884C\u671F\u95F4\u53EF\u7528\u3002"}`,
+          ru: entry?.pendingUntilStopped ? `${expectedHash ? "\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0439 WAV \u0434\u043B\u044F \u0441\u043B\u043E\u0442\u0430 " + slot + " \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043D" : "\u0424\u0430\u0439\u043B \u0434\u043B\u044F \u0441\u043B\u043E\u0442\u0430 " + slot + " \u043F\u0440\u043E\u0432\u0435\u0440\u0435\u043D"}. \u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0434\u0435\u043D\u0438\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0435\u0433\u043E${entry.persisted ? ". \u0424\u0430\u0439\u043B \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D \u043D\u0430 \u044D\u0442\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435." : ". \u0424\u0430\u0439\u043B \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0434\u043E \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F."}` : expectedHash ? `\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0439 WAV \u0434\u043B\u044F \u0441\u043B\u043E\u0442\u0430 ${slot} \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D${entry?.persisted ? " \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D \u043D\u0430 \u044D\u0442\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435." : "; \u043E\u043D \u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0434\u043E \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F."}` : `${file.name} \u0437\u0430\u0433\u0440\u0443\u0436\u0435\u043D \u0432 \u0441\u043B\u043E\u0442 ${slot}${entry?.persisted ? ". \u0421\u043E\u0445\u0440\u0430\u043D\u0451\u043D \u043D\u0430 \u044D\u0442\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435." : ". \u0414\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0434\u043E \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F."}`
         }));
       } catch (error) {
         system.showNotification(error.message);
@@ -1428,19 +1485,19 @@
     if (relX >= 356) {
       const selector = controls.get("Window");
       if (!selector?.items?.length) return null;
-      return { activate: () => setChoiceIndex(selector, getChoiceIndex(selector) + 1) };
+      return { activate: () => cycleDisplayControl(panel, selector, selector.items.length) };
     } else if (relY < 52) {
       if (controls.has("Slot")) {
         const slotX = relX - 20;
         if (relY >= 36 && relY <= 49 && slotX >= 0 && slotX < 168 && slotX % 21 < 19) {
           const slot = controls.get("Slot");
           if (!slot) return null;
-          return { activate: () => setPulvisSlotNumber(slot, Math.floor(slotX / 21) + 1) };
+          return { activate: () => setPulvisSlotNumber(panel, slot, Math.floor(slotX / 21) + 1) };
         }
       } else if (relX < 200) {
         const selector = controls.get("Wave") || controls.get("Source");
         if (!selector) return null;
-        return { activate: () => cycleDisplayControl(selector, controls.has("Wave") ? 4 : 2) };
+        return { activate: () => cycleDisplayControl(panel, selector, controls.has("Wave") ? 4 : 2) };
       }
     } else if (relY >= 52 && relX >= 20 && relX <= 342) {
       const system = panel.parentSystem;
@@ -1468,7 +1525,7 @@
       const age = (frame[4] - pos + 1) % 1;
       value = Math.min(1, age / frame[5]);
     }
-    knob.setValue(Math.round(127 * value));
+    if (!editControl(panel, knob, Math.round(127 * value))) return false;
     panel.setDirty?.(true);
     return true;
   }
@@ -1584,7 +1641,7 @@
       const value = Number(input.value);
       if (Number.isFinite(value)) {
         const clamped = Math.max(comp.min, Math.min(comp.max, value));
-        comp.setValue(["Wave", "Slot", "Seed"].includes(spec.csoundName) ? Math.round(clamped) : clamped);
+        editControl(panel, comp, ["Wave", "Slot", "Seed"].includes(spec.csoundName) ? Math.round(clamped) : clamped);
         panel.setDirty(true);
         system.forceRedraw?.();
       }
@@ -1614,21 +1671,32 @@
       if (spec.csoundName) {
         comp.csoundName = spec.csoundName;
         panel.pulvisControls.set(spec.csoundName, comp);
-        if (spec.csoundName === "Slot" && !comp.__pulvisSlotSync) {
-          comp.__pulvisSlotSync = true;
-          const onChange = comp.onChange;
-          comp.onChange = function(...args) {
-            onChange?.apply(this, args);
-            panel.syncPulvisChannels();
+        if (["Slot", "Wave"].includes(spec.csoundName) && !comp.__pulvisSourceSync) {
+          comp.__pulvisSourceSync = true;
+          const changed = () => {
+            if (spec.csoundName === "Slot") panel.syncPulvisChannels();
+            else if (panel.pulvisWavetable) applyPulvisEngineOption(panel, "wavetable", 0);
           };
+          if (typeof comp.addChangeListener === "function") comp.addChangeListener(changed);
+          else {
+            const onChange = comp.onChange;
+            comp.onChange = function(...args) {
+              onChange?.apply(this, args);
+              changed();
+            };
+          }
         }
       }
       if (drawControl[spec.componentType]) comp.draw = drawControl[spec.componentType];
+      if (spec.componentType === "ButtonText" && spec.csoundName === "Capture" && typeof comp.setActive === "function") {
+        comp.getValue ?? (comp.getValue = () => Number(comp.isActive));
+        comp.setValue ?? (comp.setValue = (value) => comp.setActive(Number(value) >= 0.5));
+      }
       if (spec.componentType === "ButtonIncDec") {
         comp.height = 16;
         comp.getValue = () => comp.currentIndex;
-        comp.setValue = (value) => comp.setIndex(Math.round(Number(value)));
-        comp.setValueDirect = (value) => {
+        comp.setValue ?? (comp.setValue = (value) => comp.setIndex(Math.round(Number(value))));
+        if (!panel.parentSystem?.commandBus || !comp.setValueDirect) comp.setValueDirect = (value) => {
           comp.currentIndex = Math.max(0, Math.min(comp.items.length - 1, Math.round(Number(value))));
           comp.currentItem = comp.items[comp.currentIndex];
         };
@@ -1653,7 +1721,7 @@
             const now = performance.now();
             if (now - (comp.lastPulvisClick ?? -Infinity) < 320) {
               comp.lastPulvisClick = -Infinity;
-              comp.setValue(spec.defaultValue);
+              editControl(panel, comp, spec.defaultValue);
               return { type: "component-drag", endDrag() {
               } };
             }
@@ -1718,7 +1786,7 @@
   if (!document.getElementById("pulvis-module-menu-runtime-css")) {
     const style = document.createElement("style");
     style.id = "pulvis-module-menu-runtime-css";
-    style.textContent = "#module-context-menu {\r\n  display: none;\r\n  position: fixed;\r\n  z-index: 15000;\r\n  width: min(17rem, calc(100vw - 16px));\r\n  box-sizing: border-box;\r\n  padding: 6px;\r\n  color: #e7efeb;\r\n  background: #202a29;\r\n  border: 1px solid #50615c;\r\n  border-radius: 12px;\r\n  font: 13px/1.45 system-ui, sans-serif;\r\n  color-scheme: dark;\r\n}\r\n#module-context-menu .module-menu-title {\r\n  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;\r\n  padding: 9px 9px 12px; border-bottom: 1px solid #47534f;\r\n  font-size: 15px; font-weight: 650; overflow-wrap: anywhere;\r\n}\r\n#module-context-menu .module-category { color: #adc3ba; font-size: 12px; font-weight: 450; white-space: nowrap; flex-shrink: 0; }\r\n#module-context-menu .module-action, #module-context-menu .module-layers button {\r\n  box-sizing: border-box; border: 0; border-radius: 6px; color: inherit; background: transparent;\r\n  cursor: pointer; font: inherit;\r\n}\r\n#module-context-menu .module-action { width: 100%; padding: 9px; text-align: start; font-weight: 580; }\r\n#module-context-menu button.module-action:hover, #module-context-menu .module-layers button:hover { background: #34443f; }\r\n#module-context-menu button:focus-visible { outline: 2px solid #aae0cb; outline-offset: -2px; }\r\n#module-context-menu .module-layers { display: flex; gap: 3px; align-items: center; margin: 5px 0; padding: 8px; border-block: 1px solid #47534f; }\r\n#module-context-menu .module-layers span { flex: 1; color: #becac5; }\r\n#module-context-menu .module-layers button { padding: 5px 9px; }\r\n#module-context-menu .module-layers button[aria-pressed=true] { color: #102720; background: #b0dbc7; font-weight: 650; }\r\n#module-context-menu .destructive { color: #ffb9ab; }\r\n\r\n#module-context-menu .pulvis-language { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; }\r\n#module-context-menu .pulvis-language select {\r\n  font: inherit;\r\n  padding: 4px 9px;\r\n  border: 1px solid #50615c;\r\n  border-radius: 7px;\r\n  background: #283432;\r\n  color: #e7efeb;\r\n  cursor: pointer;\r\n}\r\n#module-context-menu .pulvis-language select:hover { background: #31403d; border-color: #6b827b; }\r\n#module-context-menu .pulvis-language select:focus-visible { outline: 2px solid #aae0cb; outline-offset: -1px; }\r\n\r\n#module-context-menu .pulvis-engine-group {\r\n  display: flex;\r\n  flex-direction: column;\r\n  gap: 2px;\r\n  min-width: 0;\r\n  overflow: hidden;\r\n}\r\n#module-context-menu .pulvis-engine-option {\r\n  box-sizing: border-box;\r\n  display: grid;\r\n  grid-template-columns: minmax(0, 1fr) minmax(0, 45%);\r\n  align-items: center;\r\n  gap: 8px;\r\n  min-width: 0;\r\n  padding: 5px 9px;\r\n  color: #becac5;\r\n  font: inherit;\r\n  line-height: 1.25;\r\n}\r\n#module-context-menu .pulvis-engine-label {\r\n  min-width: 0;\r\n  overflow-wrap: anywhere;\r\n}\r\n#module-context-menu .pulvis-engine-option select {\r\n  box-sizing: border-box;\r\n  width: 100%;\r\n  min-width: 0;\r\n  max-width: 100%;\r\n  padding: 4px 6px;\r\n  border: 1px solid #50615c;\r\n  border-radius: 6px;\r\n  background: #283432;\r\n  color: #e7efeb;\r\n  font: inherit;\r\n  text-overflow: ellipsis;\r\n}\r\n#module-context-menu .pulvis-engine-option select:focus-visible,\r\n#module-context-menu .pulvis-engine-option input[type=range]:focus-visible {\r\n  outline: 2px solid #aae0cb;\r\n  outline-offset: 1px;\r\n}\r\n#module-context-menu .pulvis-engine-slider {\r\n  grid-template-columns: minmax(0, 1fr) minmax(64px, 82px);\r\n}\r\n#module-context-menu .pulvis-engine-option input[type=range] {\r\n  box-sizing: border-box;\r\n  width: 100%;\r\n  min-width: 0;\r\n  max-width: 100%;\r\n  margin: 0;\r\n}\r\n@supports (appearance: base-select) {\r\n  #module-context-menu .pulvis-language select,\r\n  #module-context-menu .pulvis-language select::picker(select) {\r\n    appearance: base-select;\r\n  }\r\n  #module-context-menu .pulvis-language select {\r\n    align-items: center;\r\n    gap: 6px;\r\n    padding: 4px 10px;\r\n    border-radius: 7px;\r\n  }\r\n  #module-context-menu .pulvis-language select::picker(select) {\r\n    margin-top: 4px;\r\n    padding: 4px;\r\n    border: 1px solid #50615c;\r\n    border-radius: 9px;\r\n    background: #202a29;\r\n    color: #e7efeb;\r\n    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);\r\n  }\r\n  #module-context-menu .pulvis-language select option {\r\n    padding: 5px 10px;\r\n    border-radius: 6px;\r\n    background: transparent;\r\n    color: #e7efeb;\r\n  }\r\n  #module-context-menu .pulvis-language select option:hover { background: #34443f; }\r\n  #module-context-menu .pulvis-language select option:checked { background: #2d3d38; font-weight: 600; }\r\n}\r\n\r\n.pulvis-about-dialog {\r\n  position: fixed;\r\n  inset: 0;\r\n  margin: auto;\r\n  width: min(26rem, calc(100vw - 2rem));\r\n  max-height: calc(100dvh - 2rem);\r\n  overflow: auto;\r\n  box-sizing: border-box;\r\n  padding: 24px;\r\n  border: 1px solid #526861;\r\n  border-radius: 12px;\r\n  background: #192321;\r\n  color: #f1f6f3;\r\n  font: 14px/1.45 system-ui, sans-serif;\r\n  box-shadow: 0 12px 40px #0006;\r\n  color-scheme: dark;\r\n}\r\n.pulvis-about-dialog::backdrop { background: rgb(10 16 16 / 58%); }\r\n.pulvis-about-dialog img { float: right; border-radius: 8px; }\r\n.pulvis-about-dialog h2 { margin: 0; font-size: 21px; }\r\n.pulvis-about-dialog p { margin: 3px 0 16px; color: #bdcbc5; }\r\n.pulvis-about-dialog dl { clear: both; border-block: 1px solid #42534d; padding: 14px 0; margin: 0 0 14px; }\r\n.pulvis-about-dialog dt { color: #bdcbc5; font-size: 12px; }\r\n.pulvis-about-dialog dd { margin: 2px 0 12px; overflow-wrap: anywhere; }\r\n.pulvis-about-dialog dd:last-child { margin-bottom: 0; }\r\n.pulvis-about-dialog a { color: #b0e8d4; }\r\n.pulvis-about-dialog small { display: block; color: #bdcbc5; white-space: pre-line; }\r\n.pulvis-about-dialog button { display: block; margin: 16px 0 0 auto; border: 0; border-radius: 6px; padding: 6px 16px; color: #12241e; background: #b0dbc7; font: inherit; cursor: pointer; }\r\n";
+    style.textContent = "#module-context-menu {\n  display: none;\n  position: fixed;\n  z-index: 15000;\n  width: min(17rem, calc(100vw - 16px));\n  box-sizing: border-box;\n  padding: 6px;\n  color: #e7efeb;\n  background: #202a29;\n  border: 1px solid #50615c;\n  border-radius: 12px;\n  font: 13px/1.45 system-ui, sans-serif;\n  color-scheme: dark;\n}\n#module-context-menu .module-menu-title {\n  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;\n  padding: 9px 9px 12px; border-bottom: 1px solid #47534f;\n  font-size: 15px; font-weight: 650; overflow-wrap: anywhere;\n}\n#module-context-menu .module-category { color: #adc3ba; font-size: 12px; font-weight: 450; white-space: nowrap; flex-shrink: 0; }\n#module-context-menu .module-action, #module-context-menu .module-layers button {\n  box-sizing: border-box; border: 0; border-radius: 6px; color: inherit; background: transparent;\n  cursor: pointer; font: inherit;\n}\n#module-context-menu .module-action { width: 100%; padding: 9px; text-align: start; font-weight: 580; }\n#module-context-menu button.module-action:hover, #module-context-menu .module-layers button:hover { background: #34443f; }\n#module-context-menu button:focus-visible { outline: 2px solid #aae0cb; outline-offset: -2px; }\n#module-context-menu .module-layers { display: flex; gap: 3px; align-items: center; margin: 5px 0; padding: 8px; border-block: 1px solid #47534f; }\n#module-context-menu .module-layers span { flex: 1; color: #becac5; }\n#module-context-menu .module-layers button { padding: 5px 9px; }\n#module-context-menu .module-layers button[aria-pressed=true] { color: #102720; background: #b0dbc7; font-weight: 650; }\n#module-context-menu .destructive { color: #ffb9ab; }\n\n#module-context-menu .pulvis-language { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; }\n#module-context-menu .pulvis-language select {\n  font: inherit;\n  padding: 4px 9px;\n  border: 1px solid #50615c;\n  border-radius: 7px;\n  background: #283432;\n  color: #e7efeb;\n  cursor: pointer;\n}\n#module-context-menu .pulvis-language select:hover { background: #31403d; border-color: #6b827b; }\n#module-context-menu .pulvis-language select:focus-visible { outline: 2px solid #aae0cb; outline-offset: -1px; }\n\n#module-context-menu .pulvis-engine-group {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  overflow: hidden;\n}\n#module-context-menu .pulvis-engine-option {\n  box-sizing: border-box;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 45%);\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  padding: 5px 9px;\n  color: #becac5;\n  font: inherit;\n  line-height: 1.25;\n}\n#module-context-menu .pulvis-engine-label {\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n#module-context-menu .pulvis-engine-option select {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  padding: 4px 6px;\n  border: 1px solid #50615c;\n  border-radius: 6px;\n  background: #283432;\n  color: #e7efeb;\n  font: inherit;\n  text-overflow: ellipsis;\n}\n#module-context-menu .pulvis-engine-option select:focus-visible,\n#module-context-menu .pulvis-engine-option input[type=range]:focus-visible {\n  outline: 2px solid #aae0cb;\n  outline-offset: 1px;\n}\n#module-context-menu .pulvis-engine-slider {\n  grid-template-columns: minmax(0, 1fr) minmax(64px, 82px);\n}\n#module-context-menu .pulvis-engine-option input[type=range] {\n  box-sizing: border-box;\n  width: 100%;\n  min-width: 0;\n  max-width: 100%;\n  margin: 0;\n}\n@supports (appearance: base-select) {\n  #module-context-menu .pulvis-language select,\n  #module-context-menu .pulvis-language select::picker(select) {\n    appearance: base-select;\n  }\n  #module-context-menu .pulvis-language select {\n    align-items: center;\n    gap: 6px;\n    padding: 4px 10px;\n    border-radius: 7px;\n  }\n  #module-context-menu .pulvis-language select::picker(select) {\n    margin-top: 4px;\n    padding: 4px;\n    border: 1px solid #50615c;\n    border-radius: 9px;\n    background: #202a29;\n    color: #e7efeb;\n    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);\n  }\n  #module-context-menu .pulvis-language select option {\n    padding: 5px 10px;\n    border-radius: 6px;\n    background: transparent;\n    color: #e7efeb;\n  }\n  #module-context-menu .pulvis-language select option:hover { background: #34443f; }\n  #module-context-menu .pulvis-language select option:checked { background: #2d3d38; font-weight: 600; }\n}\n\n.pulvis-about-dialog {\n  position: fixed;\n  inset: 0;\n  margin: auto;\n  width: min(26rem, calc(100vw - 2rem));\n  max-height: calc(100dvh - 2rem);\n  overflow: auto;\n  box-sizing: border-box;\n  padding: 24px;\n  border: 1px solid #526861;\n  border-radius: 12px;\n  background: #192321;\n  color: #f1f6f3;\n  font: 14px/1.45 system-ui, sans-serif;\n  box-shadow: 0 12px 40px #0006;\n  color-scheme: dark;\n}\n.pulvis-about-dialog::backdrop { background: rgb(10 16 16 / 58%); }\n.pulvis-about-dialog img { float: right; border-radius: 8px; }\n.pulvis-about-dialog h2 { margin: 0; font-size: 21px; }\n.pulvis-about-dialog p { margin: 3px 0 16px; color: #bdcbc5; }\n.pulvis-about-dialog dl { clear: both; border-block: 1px solid #42534d; padding: 14px 0; margin: 0 0 14px; }\n.pulvis-about-dialog dt { color: #bdcbc5; font-size: 12px; }\n.pulvis-about-dialog dd { margin: 2px 0 12px; overflow-wrap: anywhere; }\n.pulvis-about-dialog dd:last-child { margin-bottom: 0; }\n.pulvis-about-dialog a { color: #b0e8d4; }\n.pulvis-about-dialog small { display: block; color: #bdcbc5; white-space: pre-line; }\n.pulvis-about-dialog button { display: block; margin: 16px 0 0 auto; border: 0; border-radius: 6px; padding: 6px 16px; color: #12241e; background: #b0dbc7; font: inherit; cursor: pointer; }\n";
     document.head.appendChild(style);
   }
 
@@ -1937,6 +2005,389 @@
     }
   });
 
+  // runtime-src/audio/SampleStore.js
+  var DATABASE_NAME = "pulvis-samples-v1";
+  var STORE_NAME = "samples";
+  function requestResult(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("IndexedDB request failed."));
+    });
+  }
+  function transactionDone(transaction) {
+    return new Promise((resolve, reject) => {
+      transaction.oncomplete = resolve;
+      transaction.onabort = transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed."));
+    });
+  }
+  async function sha256Hex(bytes) {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) throw new Error("Secure SHA-256 is unavailable in this browser.");
+    const digest = await subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  var PulvisSampleStore = class {
+    constructor(indexedDB = globalThis.indexedDB) {
+      this.indexedDB = indexedDB;
+      this.database = null;
+    }
+    async open() {
+      if (!this.indexedDB) throw new Error("Persistent browser storage is unavailable.");
+      if (this.database) return this.database;
+      const request = this.indexedDB.open(DATABASE_NAME, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(STORE_NAME)) {
+          database.createObjectStore(STORE_NAME, { keyPath: "hash" });
+        }
+      };
+      this.database = await requestResult(request);
+      return this.database;
+    }
+    async save(hash, bytes) {
+      const database = await this.open();
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({ hash, bytes: bytes.slice().buffer });
+      await transactionDone(transaction);
+    }
+    async load(hash) {
+      const database = await this.open();
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const record = await requestResult(transaction.objectStore(STORE_NAME).get(hash));
+      await transactionDone(transaction);
+      return record?.bytes ? new Uint8Array(record.bytes) : null;
+    }
+  };
+
+  // runtime-src/audio/GrainSamples.js
+  var MAX_FILE_BYTES = 256 * 1024 * 1024;
+  var MAX_SESSION_BYTES = 512 * 1024 * 1024;
+  var MAX_FILE_SECONDS = 300;
+  var MAX_SESSION_FRAMES = 48e6;
+  var MESSAGES = {
+    slot: { en: "Sample slot must be 1 to 8.", zh: "\u91C7\u6837\u69FD\u5FC5\u987B\u662F 1 \u5230 8\u3002", ru: "\u041D\u043E\u043C\u0435\u0440 \u0441\u043B\u043E\u0442\u0430 \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u043E\u0442 1 \u0434\u043E 8." },
+    file: { en: "Choose a valid WAV file.", zh: "\u8BF7\u9009\u62E9\u6709\u6548\u7684 WAV \u6587\u4EF6\u3002", ru: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0444\u0430\u0439\u043B WAV." },
+    fileSize: { en: "Each WAV file must be no larger than 256 MiB.", zh: "\u5355\u4E2A WAV \u6587\u4EF6\u4E0D\u80FD\u8D85\u8FC7 256 MiB\u3002", ru: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043E\u0434\u043D\u043E\u0433\u043E WAV \u043D\u0435 \u0434\u043E\u043B\u0436\u0435\u043D \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0442\u044C 256 \u041C\u0438\u0411." },
+    sessionSize: { en: "This session supports up to 512 MiB of WAV files. Reload the app to clear samples.", zh: "\u5F53\u524D\u4F1A\u8BDD\u6700\u591A\u53EF\u8F7D\u5165 512 MiB \u7684 WAV \u6587\u4EF6\uFF0C\u8BF7\u5173\u95ED\u5E94\u7528\u540E\u91CD\u65B0\u9009\u62E9\u6587\u4EF6\u3002", ru: "\u0412 \u043E\u0434\u043D\u043E\u043C \u0441\u0435\u0430\u043D\u0441\u0435 \u043C\u043E\u0436\u043D\u043E \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0434\u043E 512 \u041C\u0438\u0411 WAV. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435, \u0447\u0442\u043E\u0431\u044B \u043E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0441\u044D\u043C\u043F\u043B\u044B." },
+    read: { en: "Could not read the complete file. Retry or choose a smaller WAV.", zh: "\u65E0\u6CD5\u5B8C\u6574\u8BFB\u53D6\u6587\u4EF6\uFF0C\u8BF7\u91CD\u8BD5\u6216\u9009\u62E9\u8F83\u5C0F\u7684 WAV \u6587\u4EF6\u3002", ru: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 WAV \u043C\u0435\u043D\u044C\u0448\u0435\u0433\u043E \u0440\u0430\u0437\u043C\u0435\u0440\u0430." },
+    riff: { en: "Expected RIFF/WAVE. RF64 and big-endian WAV are not supported.", zh: "\u6587\u4EF6\u5FC5\u987B\u662F RIFF/WAVE \u683C\u5F0F\uFF1B\u6682\u4E0D\u652F\u6301 RF64 \u548C\u5927\u7AEF WAV\u3002", ru: "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F RIFF/WAVE. RF64 \u0438 WAV \u0441 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u043E\u043C \u0431\u0430\u0439\u0442\u043E\u0432 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F." },
+    damaged: { en: "WAV data is incomplete; the file may be damaged.", zh: "WAV \u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u6587\u4EF6\u53EF\u80FD\u5DF2\u635F\u574F\u3002", ru: "\u0414\u0430\u043D\u043D\u044B\u0435 WAV \u043D\u0435\u043F\u043E\u043B\u043D\u044B; \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E, \u0444\u0430\u0439\u043B \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D." },
+    extensible: { en: "This WAV uses an unsupported extended audio encoding.", zh: "\u8BE5 WAV \u4F7F\u7528\u4E86\u4E0D\u652F\u6301\u7684\u6269\u5C55\u97F3\u9891\u7F16\u7801\u3002", ru: "\u042D\u0442\u043E\u0442 WAV \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442 \u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0430\u0443\u0434\u0438\u043E." },
+    hash: { en: "This is not the original WAV for this slot. Choose the matching file or explicitly replace the sample.", zh: "\u8BE5\u6587\u4EF6\u4E0E\u6B64\u91C7\u6837\u69FD\u8BB0\u5F55\u7684\u539F WAV \u4E0D\u5339\u914D\u3002\u8BF7\u9009\u62E9\u6B63\u786E\u6587\u4EF6\uFF0C\u6216\u660E\u786E\u66FF\u6362\u91C7\u6837\u3002", ru: "\u042D\u0442\u043E\u0442 WAV \u043D\u0435 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u0441 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u043C \u0444\u0430\u0439\u043B\u043E\u043C \u0441\u043B\u043E\u0442\u0430. \u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0432\u0435\u0440\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u0438\u043B\u0438 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0437\u0430\u043C\u0435\u043D\u0443 \u0441\u044D\u043C\u043F\u043B\u0430." },
+    format: { en: "Use mono/stereo WAV, 8\u2013192 kHz, PCM 8/16/24/32-bit or IEEE float32/64, with at least 2 audio frames.", zh: "\u8BF7\u4F7F\u7528 8\u2013192 kHz\u3001\u5355\u58F0\u9053\u6216\u7ACB\u4F53\u58F0 WAV\uFF0CPCM 8/16/24/32 \u4F4D\u6216 IEEE float32/64\uFF0C\u4E14\u81F3\u5C11\u5305\u542B 2 \u5E27\u97F3\u9891\u3002", ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 \u043C\u043E\u043D\u043E/\u0441\u0442\u0435\u0440\u0435\u043E WAV, 8\u2013192 \u043A\u0413\u0446, PCM 8/16/24/32 \u0431\u0438\u0442 \u0438\u043B\u0438 IEEE float32/64, \u043D\u0435 \u043C\u0435\u043D\u0435\u0435 2 \u043A\u0430\u0434\u0440\u043E\u0432." },
+    duration: { en: "Each WAV may be up to 5 minutes long.", zh: "\u5355\u4E2A WAV \u6700\u957F\u652F\u6301 5 \u5206\u949F\u3002", ru: "\u0414\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u043E\u0434\u043D\u043E\u0433\u043E WAV \u043D\u0435 \u0434\u043E\u043B\u0436\u043D\u0430 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0442\u044C 5 \u043C\u0438\u043D\u0443\u0442." },
+    frames: { en: "Decoded samples exceed 48 million mono frames. Reload the app and load fewer or shorter samples.", zh: "\u91C7\u6837\u89E3\u7801\u603B\u91CF\u8D85\u8FC7 4800 \u4E07\u5355\u58F0\u9053\u5E27\uFF0C\u8BF7\u91CD\u542F\u5E94\u7528\u5E76\u51CF\u5C11\u91C7\u6837\u6570\u91CF\u6216\u65F6\u957F\u3002", ru: "\u041E\u0431\u044A\u0451\u043C \u0434\u0435\u043A\u043E\u0434\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0441\u044D\u043C\u043F\u043B\u043E\u0432 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 48 \u043C\u043B\u043D \u043C\u043E\u043D\u043E\u0444\u043E\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0445 \u043A\u0430\u0434\u0440\u043E\u0432. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043C\u0435\u043D\u044C\u0448\u0435 \u0438\u043B\u0438 \u043A\u043E\u0440\u043E\u0447\u0435 \u0441\u044D\u043C\u043F\u043B\u044B." },
+    nonfinite: { en: "This WAV contains NaN or infinite samples. Export it again with finite levels.", zh: "\u8BE5 WAV \u542B\u6709 NaN \u6216\u65E0\u7A77\u5927\u7684\u91C7\u6837\u503C\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u51FA\u6709\u6548\u7535\u5E73\u7684\u6587\u4EF6\u3002", ru: "WAV \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u0442 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F NaN \u0438\u043B\u0438 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C. \u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0433\u043E \u0441 \u043A\u043E\u043D\u0435\u0447\u043D\u044B\u043C\u0438 \u0443\u0440\u043E\u0432\u043D\u044F\u043C\u0438." },
+    vfs: { en: "This CsModular Csound runtime does not expose its virtual file system, so the WAV cannot be loaded.", zh: "\u5F53\u524D CsModular Csound \u8FD0\u884C\u65F6\u672A\u5F00\u653E\u865A\u62DF\u6587\u4EF6\u7CFB\u7EDF\uFF0C\u65E0\u6CD5\u8F7D\u5165 WAV\u3002", ru: "\u0412 \u044D\u0442\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 Csound \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0442 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u043E\u0439 \u0444\u0430\u0439\u043B\u043E\u0432\u043E\u0439 \u0441\u0438\u0441\u0442\u0435\u043C\u0435, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 WAV \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F." }
+  };
+  function fail(key) {
+    throw new Error(localizePulvis(MESSAGES[key]));
+  }
+  function readWav(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const tag = (offset) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
+    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") fail("riff");
+    const riffEnd = 8 + view.getUint32(4, true);
+    if (riffEnd < 12 || riffEnd > bytes.length) fail("damaged");
+    let format = null;
+    let dataBytes = 0;
+    const dataChunks = [];
+    for (let offset = 12; offset + 8 <= riffEnd; ) {
+      const size = view.getUint32(offset + 4, true);
+      const start = offset + 8;
+      const end = start + size;
+      if (end > riffEnd || end > bytes.length) fail("damaged");
+      if (tag(offset) === "fmt " && size >= 16) {
+        let code = view.getUint16(start, true);
+        if (code === 65534) {
+          if (size < 40) fail("extensible");
+          const extensionSize = view.getUint16(start + 16, true);
+          const guidTail = [128, 0, 0, 170, 0, 56, 155, 113];
+          const standardGuid = extensionSize >= 22 && extensionSize <= size - 18 && view.getUint16(start + 28, true) === 0 && view.getUint16(start + 30, true) === 16 && guidTail.every((value, index) => bytes[start + 32 + index] === value);
+          if (!standardGuid) fail("extensible");
+          code = view.getUint32(start + 24, true);
+        }
+        format = {
+          code,
+          channels: view.getUint16(start + 2, true),
+          rate: view.getUint32(start + 4, true),
+          align: view.getUint16(start + 12, true),
+          bits: view.getUint16(start + 14, true)
+        };
+      }
+      if (tag(offset) === "data") {
+        dataBytes += size;
+        dataChunks.push({ start, size });
+      }
+      offset = end + (size & 1);
+      if (offset > riffEnd) fail("damaged");
+    }
+    if (!format || ![1, 3].includes(format.code) || ![1, 2].includes(format.channels) || ![8, 16, 24, 32, 64].includes(format.bits) || format.code === 3 && ![32, 64].includes(format.bits) || format.code === 1 && format.bits === 64 || format.align !== format.channels * format.bits / 8 || format.rate < 8e3 || format.rate > 192e3 || dataBytes % format.align !== 0 || dataChunks.some((chunk) => chunk.size % format.align !== 0) || dataBytes / format.align < 2) {
+      fail("format");
+    }
+    if (format.code === 3) {
+      for (const { start, size } of dataChunks) {
+        for (let offset = start, end = start + size; offset < end; offset += format.bits / 8) {
+          const sample = format.bits === 32 ? view.getFloat32(offset, true) : view.getFloat64(offset, true);
+          if (!Number.isFinite(sample)) fail("nonfinite");
+        }
+      }
+    }
+    const frames = dataBytes / format.align;
+    const seconds = frames / format.rate;
+    if (seconds > MAX_FILE_SECONDS) fail("duration");
+    return { ...format, frames, seconds };
+  }
+  var PulvisGrainSamples = class {
+    constructor(sampleStore = new PulvisSampleStore()) {
+      this.pulvisRuntime = true;
+      this.slots = /* @__PURE__ */ new Map();
+      this.revision = 0;
+      this.uploaded = /* @__PURE__ */ new WeakMap();
+      this.sampleStore = sampleStore;
+      this.missingSlots = [];
+      this.pendingSlots = /* @__PURE__ */ new Map();
+    }
+    async load(slot, file, activate = true, expectedHash = null) {
+      if (!Number.isInteger(slot) || slot < 1 || slot > 8) fail("slot");
+      if (!file || typeof file.arrayBuffer !== "function" || !Number.isFinite(file.size) || file.size < 44) fail("file");
+      if (file.size > MAX_FILE_BYTES) fail("fileSize");
+      const effectiveSlots = new Map(this.slots);
+      for (const [pendingSlot, entry2] of this.pendingSlots) effectiveSlots.set(pendingSlot, entry2);
+      const previous = effectiveSlots.get(slot);
+      const sessionBytes = [...effectiveSlots.values()].reduce((sum, entry2) => sum + entry2.bytes.length, 0) - (previous?.bytes.length ?? 0);
+      if (sessionBytes + file.size > MAX_SESSION_BYTES) fail("sessionSize");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.length !== file.size) fail("read");
+      const format = readWav(bytes);
+      const hash = await sha256Hex(bytes);
+      if (expectedHash && hash !== expectedHash) fail("hash");
+      const sessionFrames = [...effectiveSlots.values()].reduce((sum, entry2) => sum + entry2.frames, 0) - (previous?.frames ?? 0);
+      if (sessionFrames + format.frames > MAX_SESSION_FRAMES) fail("frames");
+      const entry = {
+        bytes,
+        hash,
+        sourceSize: file.size,
+        frames: format.frames,
+        rate: format.rate,
+        channels: format.channels,
+        seconds: format.seconds,
+        name: String(file.name || `sample-${slot}.wav`),
+        path: `pulvis-sample-${slot}-${++this.revision}.wav`
+      };
+      try {
+        await this.sampleStore.save(hash, bytes);
+        entry.persisted = true;
+      } catch (error) {
+        entry.persisted = false;
+        entry.persistenceError = error;
+      }
+      if (activate) this.slots.set(slot, entry);
+      return entry;
+    }
+    async prepare(slot, file, expectedHash = null) {
+      return this.load(slot, file, false, expectedHash);
+    }
+    manifest() {
+      const slots = new Map(this.slots);
+      for (const [slot, entry] of this.pendingSlots) slots.set(slot, entry);
+      return {
+        schemaVersion: 1,
+        slots: Array.from(slots, ([slot, entry]) => ({
+          slot,
+          name: entry.name,
+          sha256: entry.hash,
+          sampleRate: entry.rate,
+          channels: entry.channels,
+          frames: entry.frames
+        })).sort((a, b) => a.slot - b.slot)
+      };
+    }
+    async restoreManifest(manifest) {
+      if (!manifest || manifest.schemaVersion !== 1 || !Array.isArray(manifest.slots)) {
+        throw new Error("The Pulvis sample manifest is invalid or unsupported.");
+      }
+      const entries = /* @__PURE__ */ new Map();
+      const missing = [];
+      const seen = /* @__PURE__ */ new Set();
+      let totalBytes = 0;
+      let totalFrames = 0;
+      for (const item of manifest.slots) {
+        if (!Number.isInteger(item?.slot) || item.slot < 1 || item.slot > 8 || seen.has(item.slot) || !/^[a-f0-9]{64}$/.test(item.sha256) || typeof item.name !== "string") {
+          throw new Error("The Pulvis sample manifest contains an invalid slot entry.");
+        }
+        seen.add(item.slot);
+        const bytes = await this.sampleStore.load(item.sha256).catch(() => null);
+        if (!bytes || await sha256Hex(bytes) !== item.sha256) {
+          missing.push({ slot: item.slot, name: item.name, sha256: item.sha256 });
+          continue;
+        }
+        const format = readWav(bytes);
+        if (format.rate !== item.sampleRate || format.channels !== item.channels || format.frames !== item.frames) {
+          missing.push({ slot: item.slot, name: item.name, sha256: item.sha256 });
+          continue;
+        }
+        totalBytes += bytes.byteLength;
+        totalFrames += format.frames;
+        if (totalBytes > MAX_SESSION_BYTES) fail("sessionSize");
+        if (totalFrames > MAX_SESSION_FRAMES) fail("frames");
+        entries.set(item.slot, {
+          bytes,
+          hash: item.sha256,
+          sourceSize: bytes.byteLength,
+          frames: format.frames,
+          rate: format.rate,
+          channels: format.channels,
+          seconds: format.seconds,
+          name: item.name,
+          path: `pulvis-sample-${item.slot}-${++this.revision}.wav`,
+          persisted: true
+        });
+      }
+      this.slots.clear();
+      for (const [slot, entry] of entries) this.slots.set(slot, entry);
+      this.pendingSlots.clear();
+      this.missingSlots = missing;
+      return missing;
+    }
+    clear() {
+      this.slots.clear();
+      this.pendingSlots.clear();
+      this.missingSlots = [];
+      this.revision++;
+    }
+    async upload(csound) {
+      const fs = csound?.fs || csound?.constructor?.fs;
+      if (!fs || typeof fs.writeFile !== "function") fail("vfs");
+      let paths = this.uploaded.get(csound);
+      if (!paths) {
+        paths = /* @__PURE__ */ new Set();
+        this.uploaded.set(csound, paths);
+      }
+      const activePaths = new Set(Array.from(this.slots.values(), (entry) => entry.path));
+      for (const path of paths) {
+        if (activePaths.has(path)) continue;
+        try {
+          await fs.unlink?.(path);
+        } catch {
+        }
+        paths.delete(path);
+      }
+      for (const { path, bytes } of this.slots.values()) {
+        if (paths.has(path)) continue;
+        await fs.writeFile(path, bytes);
+        paths.add(path);
+      }
+    }
+    orchestra() {
+      const tables = [];
+      for (let slot = 1; slot <= 8; slot++) {
+        const entry = this.slots.get(slot);
+        tables.push(entry ? `giGrainSample${slot} ftgen 0, 0, 0, -1, "${entry.path}", 0, 0, 1` : `giGrainSample${slot} ftgen 0, 0, 2, -2, 0`);
+      }
+      tables.push(`giGrainSampleTables[] fillarray ${Array.from({ length: 8 }, (_, i) => `giGrainSample${i + 1}`).join(", ")}`);
+      tables.push(`giGrainSampleFrames[] fillarray ${Array.from({ length: 8 }, (_, i) => `ftlen(giGrainSample${i + 1})`).join(", ")}`);
+      tables.push(`giGrainSampleRates[] fillarray ${Array.from({ length: 8 }, (_, i) => this.slots.get(i + 1)?.rate ?? "sr").join(", ")}`);
+      return tables.join("\n");
+    }
+  };
+
+  // runtime-src/audio/PortableProject.js
+  var MAGIC = new TextEncoder().encode("PULVIS01");
+  var MAX_PACKAGE_BYTES = 512 * 1024 * 1024 + 1024 * 1024;
+  function projectManifest(patch) {
+    const manifests = (patch?.modules || []).filter((module) => module?.name === "GrainSample" && ["pulvis", "granular"].includes(module.library) && module.pulvisSettings?.sampleManifest).map((module) => module.pulvisSettings.sampleManifest);
+    if (!manifests.length) return { schemaVersion: 1, slots: [] };
+    const unique = new Set(manifests.map((manifest) => JSON.stringify(manifest)));
+    if (unique.size !== 1) throw new Error("The project contains conflicting Pulvis sample manifests.");
+    return manifests[0];
+  }
+  async function createPortableProject(system) {
+    const patch = system.exportPatchToJson?.();
+    if (!patch || !Array.isArray(patch.modules)) throw new Error("Save the current project before exporting it.");
+    const manifest = projectManifest(patch);
+    const bank = system.csoundEngine?.grainSamples;
+    if (!bank?.sampleStore?.load) throw new Error("Pulvis sample storage is unavailable.");
+    const assets = [];
+    const byHash = /* @__PURE__ */ new Map();
+    let offset = 0;
+    for (const slot of manifest.slots) {
+      if (byHash.has(slot.sha256)) continue;
+      const liveEntry = bank.pendingSlots?.get(slot.slot) || bank.slots.get(slot.slot);
+      const bytes = liveEntry?.hash === slot.sha256 ? liveEntry.bytes : await bank.sampleStore.load(slot.sha256);
+      if (!bytes || await sha256Hex(bytes) !== slot.sha256) {
+        throw new Error(`Cannot export slot ${slot.slot} (${slot.name}). Its WAV is missing from this device.`);
+      }
+      assets.push({ sha256: slot.sha256, name: slot.name, offset, size: bytes.byteLength, bytes });
+      byHash.set(slot.sha256, assets.at(-1));
+      offset += bytes.byteLength;
+    }
+    const header = new TextEncoder().encode(JSON.stringify({ schemaVersion: 1, patch, assets: assets.map(({ bytes, ...asset }) => asset) }));
+    const prefix = new Uint8Array(MAGIC.length + 4 + header.length);
+    prefix.set(MAGIC);
+    new DataView(prefix.buffer).setUint32(MAGIC.length, header.length, true);
+    prefix.set(header, MAGIC.length + 4);
+    const blob = new Blob([prefix, ...assets.map((asset) => asset.bytes)], { type: "application/vnd.pulvis.project" });
+    if (blob.size > MAX_PACKAGE_BYTES) throw new Error("The portable project exceeds the 512 MiB session limit.");
+    return blob;
+  }
+  async function openPortableProject(system, file) {
+    if (!file || file.size < 12 || file.size > MAX_PACKAGE_BYTES) throw new Error("The portable project file is invalid or exceeds 512 MiB.");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!MAGIC.every((byte, index) => bytes[index] === byte)) throw new Error("This is not a Pulvis portable project.");
+    const headerSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(MAGIC.length, true);
+    const payloadStart = MAGIC.length + 4 + headerSize;
+    if (!headerSize || headerSize > 1024 * 1024 || payloadStart > bytes.length) throw new Error("The portable project header is invalid.");
+    let packageData;
+    try {
+      packageData = JSON.parse(new TextDecoder().decode(bytes.subarray(MAGIC.length + 4, payloadStart)));
+    } catch {
+      throw new Error("The portable project metadata is damaged.");
+    }
+    if (packageData?.schemaVersion !== 1 || !Array.isArray(packageData.assets) || !packageData.patch || !Array.isArray(packageData.patch.modules)) {
+      throw new Error("This portable project version is unsupported.");
+    }
+    const manifest = projectManifest(packageData.patch);
+    const bank = system.csoundEngine?.grainSamples;
+    if (!bank?.sampleStore?.save) throw new Error("Pulvis sample storage is unavailable.");
+    const assetHashes = /* @__PURE__ */ new Set();
+    const checkedWavs = /* @__PURE__ */ new Map();
+    const validator = new PulvisGrainSamples({
+      async save(hash, wav) {
+        checkedWavs.set(hash, Uint8Array.from(wav));
+      },
+      async load(hash) {
+        return checkedWavs.get(hash) || null;
+      }
+    });
+    let assetSlot = 1;
+    for (const asset of packageData.assets) {
+      if (!/^[a-f0-9]{64}$/.test(asset?.sha256) || assetHashes.has(asset.sha256) || !Number.isSafeInteger(asset.offset) || asset.offset < 0 || !Number.isSafeInteger(asset.size) || asset.size < 44 || asset.offset + asset.size > bytes.length - payloadStart || typeof asset.name !== "string" || assetSlot > 8) {
+        throw new Error("The portable project contains an invalid WAV entry.");
+      }
+      const wav = bytes.subarray(payloadStart + asset.offset, payloadStart + asset.offset + asset.size);
+      if (await sha256Hex(wav) !== asset.sha256) throw new Error(`The WAV ${asset.name} failed its SHA-256 check.`);
+      const checked = await validator.prepare(assetSlot++, {
+        name: asset.name,
+        size: wav.byteLength,
+        arrayBuffer: async () => wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength)
+      });
+      if (checked.hash !== asset.sha256) throw new Error(`The WAV ${asset.name} failed validation.`);
+      assetHashes.add(asset.sha256);
+    }
+    for (const slot of manifest.slots) {
+      if (!assetHashes.has(slot.sha256)) throw new Error(`The portable project is missing slot ${slot.slot} (${slot.name}).`);
+    }
+    if (assetHashes.size !== new Set(manifest.slots.map((slot) => slot.sha256)).size || (await validator.restoreManifest(manifest)).length) {
+      throw new Error("The portable project sample manifest does not match its WAV files.");
+    }
+    for (const asset of packageData.assets) {
+      const wav = bytes.subarray(payloadStart + asset.offset, payloadStart + asset.offset + asset.size);
+      await bank.sampleStore.save(asset.sha256, wav);
+    }
+    return system.patchLoader.loadPatch(packageData.patch);
+  }
+
   // runtime-src/ui/ModuleContextMenu.js
   var IS_DEV = false;
   var ModuleContextMenu = class {
@@ -2003,7 +2454,7 @@
         links.append(term, value);
       };
       addLink({ en: "Project website", zh: "\u9879\u76EE\u7F51\u5740", ru: "\u0421\u0430\u0439\u0442 \u043F\u0440\u043E\u0435\u043A\u0442\u0430" }, url, url);
-      addLink({ en: "License", zh: "\u8BB8\u53EF\u8BC1", ru: "\u041B\u0438\u0446\u0435\u043D\u0437\u0438\u044F" }, "MIT", url + "/blob/HEAD/LICENSE");
+      addLink({ en: "License", zh: "\u8BB8\u53EF\u8BC1", ru: "\u041B\u0438\u0446\u0435\u043D\u0437\u0438\u044F" }, "GPL-3.0", url + "/blob/HEAD/LICENSE");
       const copyright = document.createElement("small");
       copyright.textContent = "\xA9 2026 Zhang Shengwei";
       const close = document.createElement("button");
@@ -2055,12 +2506,60 @@
         panel.pulvisFft = !panel.pulvisFft;
         panel.setDirty(true);
       });
+      const preloadStatus = window.__PULVIS_CSOUND_PRELOAD_STATUS__;
+      const retryPreload = preloadStatus === "unavailable" ? this.createMenuItem(this.t({
+        en: "Retry Csound download",
+        zh: "\u91CD\u8BD5\u4E0B\u8F7D Csound",
+        ru: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0443 Csound"
+      }), async () => {
+        await window.__PULVIS_RUNTIME__?.retryCsoundPreload?.(this.system);
+        this.updateMenuContent();
+      }) : null;
+      const exportProject = this.createMenuItem(this.t({
+        en: "Export portable project\u2026",
+        zh: "\u5BFC\u51FA\u4FBF\u643A\u5DE5\u7A0B\u2026",
+        ru: "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0438\u043C\u043E\u0433\u043E \u043F\u0440\u043E\u0435\u043A\u0442\u0430\u2026"
+      }), () => this.exportPortableProject());
+      const importProject = this.createMenuItem(this.t({
+        en: "Open portable project\u2026",
+        zh: "\u6253\u5F00\u4FBF\u643A\u5DE5\u7A0B\u2026",
+        ru: "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0438\u043C\u044B\u0439 \u043F\u0440\u043E\u0435\u043A\u0442\u2026"
+      }), () => this.importPortableProject());
+      this.menuElement.append(about, label, view);
+      if (retryPreload) this.menuElement.append(retryPreload);
       this.menuElement.append(
-        about,
-        label,
-        view,
+        exportProject,
+        importProject,
         buildPulvisEngineMenu(this.system, panel, this.t.bind(this))
       );
+    }
+    async exportPortableProject() {
+      try {
+        const blob = await createPortableProject(this.system);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${String(this.system.currentPatchFilename || "pulvis-project").replace(/[^\p{L}\p{N}._-]+/gu, "-")}.pulvispack`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3e4);
+      } catch (error) {
+        this.system.showNotification?.(error.message);
+      }
+    }
+    importPortableProject() {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".pulvispack,application/vnd.pulvis.project";
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        try {
+          await openPortableProject(this.system, file);
+        } catch (error) {
+          this.system.showNotification?.(error.message);
+        }
+      };
+      input.click();
     }
     updateMenuContent() {
       if (!this.currentModule) return;
@@ -2075,8 +2574,21 @@
       if (module.jsonName === "GrainSample" && ["pulvis", "granular"].includes(module.library)) {
         const slotControl = module.pulvisControls?.get("Slot") ?? module.components.find((c) => String(c.id) === "14");
         const slot = Math.max(1, Math.min(8, Math.round(slotControl?.value ?? 1)));
-        const occupied = this.system.csoundEngine.grainSamples.slots.has(slot);
-        if (occupied || !isPulvis) {
+        const bank = this.system.csoundEngine.grainSamples;
+        const occupied = bank.slots.has(slot);
+        const missing = bank.missingSlots?.find((item) => item.slot === slot);
+        if (missing && isPulvis) {
+          this.menuElement.append(this.createMenuItem(this.t({
+            en: `Locate original WAV for slot ${slot}\u2026`,
+            zh: `\u91CD\u65B0\u5B9A\u4F4D\u91C7\u6837\u69FD ${slot} \u7684\u539F WAV\u2026`,
+            ru: `\u041D\u0430\u0439\u0442\u0438 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 WAV \u0434\u043B\u044F \u0441\u043B\u043E\u0442\u0430 ${slot}\u2026`
+          }), () => selectPulvisWav(this.system, slot, missing.sha256)));
+          this.menuElement.append(this.createMenuItem(this.t({
+            en: `Replace missing WAV in slot ${slot}\u2026`,
+            zh: `\u66FF\u6362\u91C7\u6837\u69FD ${slot} \u7684\u7F3A\u5931 WAV\u2026`,
+            ru: `\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0439 WAV \u0432 \u0441\u043B\u043E\u0442\u0435 ${slot}\u2026`
+          }), () => selectPulvisWav(this.system, slot)));
+        } else if (occupied || !isPulvis) {
           const label = occupied ? { en: `Replace WAV in slot ${slot}\u2026`, zh: `\u66FF\u6362\u91C7\u6837\u69FD ${slot} \u7684 WAV\u2026`, ru: `\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C WAV \u0432 \u0441\u043B\u043E\u0442\u0435 ${slot}\u2026` } : { en: `Load WAV \u2192 slot ${slot}\u2026`, zh: `\u5BFC\u5165 WAV \u2192 \u91C7\u6837\u69FD ${slot}\u2026`, ru: `\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C WAV \u2192 \u0441\u043B\u043E\u0442 ${slot}\u2026` };
           this.menuElement.append(this.createMenuItem(this.t(label), () => selectPulvisWav(this.system, slot)));
         }
@@ -2429,150 +2941,22 @@ export const ${safeExport}Module = ${json};
     }
   };
 
-  // runtime-src/audio/GrainSamples.js
-  var MAX_FILE_BYTES = 256 * 1024 * 1024;
-  var MAX_SESSION_BYTES = 512 * 1024 * 1024;
-  var MAX_FILE_SECONDS = 300;
-  var MAX_SESSION_FRAMES = 48e6;
-  var MESSAGES = {
-    slot: { en: "Sample slot must be 1 to 8.", zh: "\u91C7\u6837\u69FD\u5FC5\u987B\u662F 1 \u5230 8\u3002", ru: "\u041D\u043E\u043C\u0435\u0440 \u0441\u043B\u043E\u0442\u0430 \u0434\u043E\u043B\u0436\u0435\u043D \u0431\u044B\u0442\u044C \u043E\u0442 1 \u0434\u043E 8." },
-    file: { en: "Choose a valid WAV file.", zh: "\u8BF7\u9009\u62E9\u6709\u6548\u7684 WAV \u6587\u4EF6\u3002", ru: "\u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0444\u0430\u0439\u043B WAV." },
-    fileSize: { en: "Each WAV file must be no larger than 256 MiB.", zh: "\u5355\u4E2A WAV \u6587\u4EF6\u4E0D\u80FD\u8D85\u8FC7 256 MiB\u3002", ru: "\u0420\u0430\u0437\u043C\u0435\u0440 \u043E\u0434\u043D\u043E\u0433\u043E WAV \u043D\u0435 \u0434\u043E\u043B\u0436\u0435\u043D \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0442\u044C 256 \u041C\u0438\u0411." },
-    sessionSize: { en: "This session supports up to 512 MiB of WAV files. Reload the app to clear samples.", zh: "\u5F53\u524D\u4F1A\u8BDD\u6700\u591A\u53EF\u8F7D\u5165 512 MiB \u7684 WAV \u6587\u4EF6\uFF0C\u8BF7\u5173\u95ED\u5E94\u7528\u540E\u91CD\u65B0\u9009\u62E9\u6587\u4EF6\u3002", ru: "\u0412 \u043E\u0434\u043D\u043E\u043C \u0441\u0435\u0430\u043D\u0441\u0435 \u043C\u043E\u0436\u043D\u043E \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0434\u043E 512 \u041C\u0438\u0411 WAV. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435, \u0447\u0442\u043E\u0431\u044B \u043E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0441\u044D\u043C\u043F\u043B\u044B." },
-    read: { en: "Could not read the complete file. Retry or choose a smaller WAV.", zh: "\u65E0\u6CD5\u5B8C\u6574\u8BFB\u53D6\u6587\u4EF6\uFF0C\u8BF7\u91CD\u8BD5\u6216\u9009\u62E9\u8F83\u5C0F\u7684 WAV \u6587\u4EF6\u3002", ru: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0444\u0430\u0439\u043B \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u0438\u043B\u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 WAV \u043C\u0435\u043D\u044C\u0448\u0435\u0433\u043E \u0440\u0430\u0437\u043C\u0435\u0440\u0430." },
-    riff: { en: "Expected RIFF/WAVE. RF64 and big-endian WAV are not supported.", zh: "\u6587\u4EF6\u5FC5\u987B\u662F RIFF/WAVE \u683C\u5F0F\uFF1B\u6682\u4E0D\u652F\u6301 RF64 \u548C\u5927\u7AEF WAV\u3002", ru: "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F RIFF/WAVE. RF64 \u0438 WAV \u0441 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u043E\u043C \u0431\u0430\u0439\u0442\u043E\u0432 \u043D\u0435 \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F." },
-    damaged: { en: "WAV data is incomplete; the file may be damaged.", zh: "WAV \u6570\u636E\u4E0D\u5B8C\u6574\uFF0C\u6587\u4EF6\u53EF\u80FD\u5DF2\u635F\u574F\u3002", ru: "\u0414\u0430\u043D\u043D\u044B\u0435 WAV \u043D\u0435\u043F\u043E\u043B\u043D\u044B; \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E, \u0444\u0430\u0439\u043B \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D." },
-    extensible: { en: "This WAV uses an unsupported extended audio encoding.", zh: "\u8BE5 WAV \u4F7F\u7528\u4E86\u4E0D\u652F\u6301\u7684\u6269\u5C55\u97F3\u9891\u7F16\u7801\u3002", ru: "\u042D\u0442\u043E\u0442 WAV \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442 \u043D\u0435\u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0435\u043C\u044B\u0439 \u0440\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u043D\u044B\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0430\u0443\u0434\u0438\u043E." },
-    format: { en: "Use mono/stereo WAV, 8\u2013192 kHz, PCM 8/16/24/32-bit or IEEE float32/64, with at least 2 audio frames.", zh: "\u8BF7\u4F7F\u7528 8\u2013192 kHz\u3001\u5355\u58F0\u9053\u6216\u7ACB\u4F53\u58F0 WAV\uFF0CPCM 8/16/24/32 \u4F4D\u6216 IEEE float32/64\uFF0C\u4E14\u81F3\u5C11\u5305\u542B 2 \u5E27\u97F3\u9891\u3002", ru: "\u0418\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439\u0442\u0435 \u043C\u043E\u043D\u043E/\u0441\u0442\u0435\u0440\u0435\u043E WAV, 8\u2013192 \u043A\u0413\u0446, PCM 8/16/24/32 \u0431\u0438\u0442 \u0438\u043B\u0438 IEEE float32/64, \u043D\u0435 \u043C\u0435\u043D\u0435\u0435 2 \u043A\u0430\u0434\u0440\u043E\u0432." },
-    duration: { en: "Each WAV may be up to 5 minutes long.", zh: "\u5355\u4E2A WAV \u6700\u957F\u652F\u6301 5 \u5206\u949F\u3002", ru: "\u0414\u043B\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u043E\u0434\u043D\u043E\u0433\u043E WAV \u043D\u0435 \u0434\u043E\u043B\u0436\u043D\u0430 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0442\u044C 5 \u043C\u0438\u043D\u0443\u0442." },
-    frames: { en: "Decoded samples exceed 48 million mono frames. Reload the app and load fewer or shorter samples.", zh: "\u91C7\u6837\u89E3\u7801\u603B\u91CF\u8D85\u8FC7 4800 \u4E07\u5355\u58F0\u9053\u5E27\uFF0C\u8BF7\u91CD\u542F\u5E94\u7528\u5E76\u51CF\u5C11\u91C7\u6837\u6570\u91CF\u6216\u65F6\u957F\u3002", ru: "\u041E\u0431\u044A\u0451\u043C \u0434\u0435\u043A\u043E\u0434\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0445 \u0441\u044D\u043C\u043F\u043B\u043E\u0432 \u043F\u0440\u0435\u0432\u044B\u0448\u0430\u0435\u0442 48 \u043C\u043B\u043D \u043C\u043E\u043D\u043E\u0444\u043E\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0445 \u043A\u0430\u0434\u0440\u043E\u0432. \u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u043C\u0435\u043D\u044C\u0448\u0435 \u0438\u043B\u0438 \u043A\u043E\u0440\u043E\u0447\u0435 \u0441\u044D\u043C\u043F\u043B\u044B." },
-    nonfinite: { en: "This WAV contains NaN or infinite samples. Export it again with finite levels.", zh: "\u8BE5 WAV \u542B\u6709 NaN \u6216\u65E0\u7A77\u5927\u7684\u91C7\u6837\u503C\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u51FA\u6709\u6548\u7535\u5E73\u7684\u6587\u4EF6\u3002", ru: "WAV \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u0442 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F NaN \u0438\u043B\u0438 \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0441\u0442\u044C. \u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u0443\u0439\u0442\u0435 \u0435\u0433\u043E \u0441 \u043A\u043E\u043D\u0435\u0447\u043D\u044B\u043C\u0438 \u0443\u0440\u043E\u0432\u043D\u044F\u043C\u0438." },
-    vfs: { en: "This CsModular Csound runtime does not expose its virtual file system, so the WAV cannot be loaded.", zh: "\u5F53\u524D CsModular Csound \u8FD0\u884C\u65F6\u672A\u5F00\u653E\u865A\u62DF\u6587\u4EF6\u7CFB\u7EDF\uFF0C\u65E0\u6CD5\u8F7D\u5165 WAV\u3002", ru: "\u0412 \u044D\u0442\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 Csound \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0442 \u0434\u043E\u0441\u0442\u0443\u043F \u043A \u0432\u0438\u0440\u0442\u0443\u0430\u043B\u044C\u043D\u043E\u0439 \u0444\u0430\u0439\u043B\u043E\u0432\u043E\u0439 \u0441\u0438\u0441\u0442\u0435\u043C\u0435, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 WAV \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u043D\u0435\u043B\u044C\u0437\u044F." }
-  };
-  function fail(key) {
-    throw new Error(localizePulvis(MESSAGES[key]));
+  // runtime-src/restore.js
+  function attachSettingsRestore(loader) {
+    if (!loader || typeof loader.configureModule !== "function" || loader.__pulvisSettingsRestore) return;
+    const configure = loader.configureModule;
+    function configureWithSettings(panel, definition, ...rest) {
+      const result = configure.call(this, panel, definition, ...rest);
+      if (typeof panel?.restorePulvisSettings === "function") {
+        panel.restorePulvisSettings(definition?.pulvisSettings);
+      } else if (panel?.library === "pulvis" && definition?.pulvisSettings) {
+        panel.__pulvisPendingSettings = definition.pulvisSettings;
+      }
+      return result;
+    }
+    loader.configureModule = configureWithSettings;
+    loader.__pulvisSettingsRestore = true;
   }
-  function readWav(bytes) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const tag = (offset) => String.fromCharCode(...bytes.subarray(offset, offset + 4));
-    if (tag(0) !== "RIFF" || tag(8) !== "WAVE") fail("riff");
-    const riffEnd = 8 + view.getUint32(4, true);
-    if (riffEnd < 12 || riffEnd > bytes.length) fail("damaged");
-    let format = null;
-    let dataBytes = 0;
-    const dataChunks = [];
-    for (let offset = 12; offset + 8 <= riffEnd; ) {
-      const size = view.getUint32(offset + 4, true);
-      const start = offset + 8;
-      const end = start + size;
-      if (end > riffEnd || end > bytes.length) fail("damaged");
-      if (tag(offset) === "fmt " && size >= 16) {
-        let code = view.getUint16(start, true);
-        if (code === 65534) {
-          if (size < 40) fail("extensible");
-          const extensionSize = view.getUint16(start + 16, true);
-          const guidTail = [128, 0, 0, 170, 0, 56, 155, 113];
-          const standardGuid = extensionSize >= 22 && extensionSize <= size - 18 && view.getUint16(start + 28, true) === 0 && view.getUint16(start + 30, true) === 16 && guidTail.every((value, index) => bytes[start + 32 + index] === value);
-          if (!standardGuid) fail("extensible");
-          code = view.getUint32(start + 24, true);
-        }
-        format = {
-          code,
-          channels: view.getUint16(start + 2, true),
-          rate: view.getUint32(start + 4, true),
-          align: view.getUint16(start + 12, true),
-          bits: view.getUint16(start + 14, true)
-        };
-      }
-      if (tag(offset) === "data") {
-        dataBytes += size;
-        dataChunks.push({ start, size });
-      }
-      offset = end + (size & 1);
-      if (offset > riffEnd) fail("damaged");
-    }
-    if (!format || ![1, 3].includes(format.code) || ![1, 2].includes(format.channels) || ![8, 16, 24, 32, 64].includes(format.bits) || format.code === 3 && ![32, 64].includes(format.bits) || format.code === 1 && format.bits === 64 || format.align !== format.channels * format.bits / 8 || format.rate < 8e3 || format.rate > 192e3 || dataBytes % format.align !== 0 || dataChunks.some((chunk) => chunk.size % format.align !== 0) || dataBytes / format.align < 2) {
-      fail("format");
-    }
-    if (format.code === 3) {
-      for (const { start, size } of dataChunks) {
-        for (let offset = start, end = start + size; offset < end; offset += format.bits / 8) {
-          const sample = format.bits === 32 ? view.getFloat32(offset, true) : view.getFloat64(offset, true);
-          if (!Number.isFinite(sample)) fail("nonfinite");
-        }
-      }
-    }
-    const frames = dataBytes / format.align;
-    const seconds = frames / format.rate;
-    if (seconds > MAX_FILE_SECONDS) fail("duration");
-    return { ...format, frames, seconds };
-  }
-  var PulvisGrainSamples = class {
-    constructor() {
-      this.pulvisRuntime = true;
-      this.slots = /* @__PURE__ */ new Map();
-      this.revision = 0;
-      this.uploaded = /* @__PURE__ */ new WeakMap();
-    }
-    async load(slot, file) {
-      if (!Number.isInteger(slot) || slot < 1 || slot > 8) fail("slot");
-      if (!file || typeof file.arrayBuffer !== "function" || !Number.isFinite(file.size) || file.size < 44) fail("file");
-      if (file.size > MAX_FILE_BYTES) fail("fileSize");
-      const previous = this.slots.get(slot);
-      const sessionBytes = [...this.slots.values()].reduce((sum, entry2) => sum + entry2.bytes.length, 0) - (previous?.bytes.length ?? 0);
-      if (sessionBytes + file.size > MAX_SESSION_BYTES) fail("sessionSize");
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.length !== file.size) fail("read");
-      const format = readWav(bytes);
-      const sessionFrames = [...this.slots.values()].reduce((sum, entry2) => sum + entry2.frames, 0) - (previous?.frames ?? 0);
-      if (sessionFrames + format.frames > MAX_SESSION_FRAMES) fail("frames");
-      const entry = {
-        bytes,
-        sourceSize: file.size,
-        frames: format.frames,
-        rate: format.rate,
-        seconds: format.seconds,
-        name: String(file.name || `sample-${slot}.wav`),
-        path: `pulvis-sample-${slot}-${++this.revision}.wav`
-      };
-      this.slots.set(slot, entry);
-      return entry;
-    }
-    async upload(csound) {
-      const fs = csound?.fs || csound?.constructor?.fs;
-      if (!fs || typeof fs.writeFile !== "function") fail("vfs");
-      let paths = this.uploaded.get(csound);
-      if (!paths) {
-        paths = /* @__PURE__ */ new Set();
-        this.uploaded.set(csound, paths);
-      }
-      const activePaths = new Set(Array.from(this.slots.values(), (entry) => entry.path));
-      for (const path of paths) {
-        if (activePaths.has(path)) continue;
-        try {
-          await fs.unlink?.(path);
-        } catch {
-        }
-        paths.delete(path);
-      }
-      for (const { path, bytes } of this.slots.values()) {
-        if (paths.has(path)) continue;
-        await fs.writeFile(path, bytes);
-        paths.add(path);
-      }
-    }
-    orchestra() {
-      const tables = [];
-      for (let slot = 1; slot <= 8; slot++) {
-        const entry = this.slots.get(slot);
-        tables.push(entry ? `giGrainSample${slot} ftgen 0, 0, 0, -1, "${entry.path}", 0, 0, 1` : `giGrainSample${slot} ftgen 0, 0, 2, -2, 0`);
-      }
-      tables.push(`giGrainSampleTables[] fillarray ${Array.from({ length: 8 }, (_, i) => `giGrainSample${i + 1}`).join(", ")}`);
-      tables.push(`giGrainSampleFrames[] fillarray ${Array.from({ length: 8 }, (_, i) => `ftlen(giGrainSample${i + 1})`).join(", ")}`);
-      tables.push(`giGrainSampleRates[] fillarray ${Array.from({ length: 8 }, (_, i) => this.slots.get(i + 1)?.rate ?? "sr").join(", ")}`);
-      return tables.join("\n");
-    }
-  };
 
   // runtime-src/integrate.js
   var DISPLAY_BASE = 5e4;
@@ -2593,18 +2977,41 @@ export const ${safeExport}Module = ${json};
   function preloadHostCsound(system) {
     const host = globalThis.window;
     const engine = system?.csoundEngine;
-    if (!host?.__TAURI_INTERNALS__?.invoke || !engine || engine.state === "running" || engine.state === "initializing" || host.__PULVIS_CSOUND_PRELOAD_PROMISE__) return;
+    if (!host?.__TAURI_INTERNALS__?.invoke || !engine || engine.state === "running" || engine.state === "initializing" || host.__PULVIS_CSOUND_PRELOAD_PROMISE__) return host?.__PULVIS_CSOUND_PRELOAD_PROMISE__ || null;
     host.__PULVIS_CSOUND_PRELOAD_STATUS__ = "loading";
     host.__PULVIS_CSOUND_PRELOAD_PROMISE__ = import(
       /* @vite-ignore */
       HOST_CSOUND_RUNTIME_URL
     ).then(() => {
       host.__PULVIS_CSOUND_PRELOAD_STATUS__ = "ready";
+      return true;
     }).catch((error) => {
       host.__PULVIS_CSOUND_PRELOAD_STATUS__ = "unavailable";
       host.__PULVIS_CSOUND_PRELOAD_PROMISE__ = null;
-      console.debug("[Pulvis] Csound preload did not finish; the host will load it when playback starts.", error);
+      console.warn("[Pulvis] The pinned Csound module could not be preloaded. Playback can retry the load.", error);
+      system.showNotification?.(localizePulvis({
+        en: "Csound could not be preloaded. Check network access, then retry from the Pulvis menu. Playback will also try loading it.",
+        zh: "Csound \u9884\u52A0\u8F7D\u5931\u8D25\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\uFF0C\u7136\u540E\u5728 Pulvis \u83DC\u5355\u4E2D\u91CD\u8BD5\u3002\u5F00\u59CB\u64AD\u653E\u65F6\u4E5F\u4F1A\u5C1D\u8BD5\u8F7D\u5165\u3002",
+        ru: "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u0435\u0434\u0432\u0430\u0440\u0438\u0442\u0435\u043B\u044C\u043D\u043E \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C Csound. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0441\u0435\u0442\u044C \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u0432 \u043C\u0435\u043D\u044E Pulvis. \u041F\u0440\u0438 \u0437\u0430\u043F\u0443\u0441\u043A\u0435 \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0434\u0435\u043D\u0438\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0442\u0430\u043A\u0436\u0435 \u0431\u0443\u0434\u0435\u0442 \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0430."
+      }));
+      return false;
     });
+    return host.__PULVIS_CSOUND_PRELOAD_PROMISE__;
+  }
+  function retryPulvisCsoundPreload(system) {
+    const host = globalThis.window;
+    if (!host) return null;
+    if (system?.csoundEngine?.state === "running" || system?.csoundEngine?.state === "initializing") {
+      system.showNotification?.(localizePulvis({
+        en: "Stop playback before retrying the Csound download.",
+        zh: "\u8BF7\u5148\u505C\u6B62\u64AD\u653E\uFF0C\u518D\u91CD\u8BD5\u4E0B\u8F7D Csound\u3002",
+        ru: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435 \u0432\u043E\u0441\u043F\u0440\u043E\u0438\u0437\u0432\u0435\u0434\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0434 \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u043E\u0439 Csound."
+      }));
+      return Promise.resolve(false);
+    }
+    host.__PULVIS_CSOUND_PRELOAD_PROMISE__ = null;
+    host.__PULVIS_CSOUND_PRELOAD_STATUS__ = "idle";
+    return preloadHostCsound(system);
   }
   function fitPanelOnRow(system, panel, layer) {
     const peers = system.layerManager?.layers?.[layer]?.modules;
@@ -2643,6 +3050,10 @@ export const ${safeExport}Module = ${json};
       api2.applyPulvisDefinitionLanguage?.(panel, definition, api2.getPulvisLanguage?.());
       api2.attachPulvisPanelRenderer?.(panel);
     } else api2.configurePulvisPanel(panel, definition);
+    if (panel.__pulvisPendingSettings && panel.restorePulvisSettings) {
+      panel.restorePulvisSettings(panel.__pulvisPendingSettings);
+      delete panel.__pulvisPendingSettings;
+    }
     api2.attachPulvisPanelDrag?.(panel);
     panel.setDirty?.(true);
     return true;
@@ -2727,7 +3138,22 @@ export const ${safeExport}Module = ${json};
           const slotControl = panel.pulvisControls?.get("Slot");
           const rawSlot = slotControl?.getValue?.() ?? slotControl?.value ?? (Number.isFinite(slotControl?.currentIndex) ? slotControl.currentIndex + 1 : 1);
           const slot = Math.max(1, Math.min(8, Math.round(Number(rawSlot) || 1)));
-          if (system.csoundEngine?.grainSamples?.slots?.has(slot)) {
+          const bank = system.csoundEngine?.grainSamples;
+          const missing = bank?.missingSlots?.find((item) => item.slot === slot);
+          if (missing) {
+            const labels = [
+              [{ en: `Locate original WAV for slot ${slot}\u2026`, zh: `\u91CD\u65B0\u5B9A\u4F4D\u91C7\u6837\u69FD ${slot} \u7684\u539F WAV\u2026`, ru: `\u041D\u0430\u0439\u0442\u0438 \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 WAV \u0434\u043B\u044F \u0441\u043B\u043E\u0442\u0430 ${slot}\u2026` }, missing.sha256],
+              [{ en: `Replace missing WAV in slot ${slot}\u2026`, zh: `\u66FF\u6362\u91C7\u6837\u69FD ${slot} \u7684\u7F3A\u5931 WAV\u2026`, ru: `\u0417\u0430\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044E\u0449\u0438\u0439 WAV \u0432 \u0441\u043B\u043E\u0442\u0435 ${slot}\u2026` }, null]
+            ];
+            const translate = typeof this.t === "function" ? this.t.bind(this) : (value) => value.en;
+            pulvisItems = this.menuElement;
+            for (const [label, expectedHash] of labels) {
+              pulvisItems.append(this.createMenuItem(
+                translate(label),
+                () => api2.selectPulvisWav(system, slot, expectedHash)
+              ));
+            }
+          } else if (bank?.slots?.has(slot)) {
             const label = {
               en: `Replace WAV in slot ${slot}\u2026`,
               zh: `\u66FF\u6362\u91C7\u6837\u69FD ${slot} \u7684 WAV\u2026`,
@@ -2800,47 +3226,9 @@ export const ${safeExport}Module = ${json};
     generator._pulvisScopeTables = scopes;
     generator._pulvisDisplayDeclarations = declarations;
   }
-  function hasNativePulvisRuntime(system) {
-    const generator = system?.csoundGen;
-    const engine = system?.csoundEngine;
-    return generator?.pulvisScopeTables instanceof Map && typeof generator._preparePulvisDisplays === "function" && typeof generator.formatModuleLine === "function" && typeof engine?._ensureScopePolling === "function";
-  }
-  function patchNativePulvisGenerator(system) {
-    const generator = system.csoundGen;
-    if (!generator || generator.__pulvisRuntimeNativePatched) return;
-    generator.__pulvisRuntimeNativePatched = true;
-    const prepareDisplays2 = generator._preparePulvisDisplays;
-    generator._preparePulvisDisplays = function(...args) {
-      const declarations = prepareDisplays2.apply(this, args);
-      return declarations.replace(
-        /(giPulvisDisplay_\d+\s+ftgen\s+\d+,\s*0,\s*-)(\d+)(\s*,\s*-2,\s*0)/g,
-        (_match, before, _length, after) => `${before}${DISPLAY_FRAME_LENGTH}${after}`
-      );
-    };
-    const formatModuleLine = generator.formatModuleLine;
-    generator.formatModuleLine = function(module, voiceId = 0, layer = "voice") {
-      const result = formatModuleLine.call(this, module, voiceId, layer);
-      const panel = pulvisPanelFor(this, module);
-      if (!panel) return result;
-      const display = this.pulvisScopeTables?.get(`${panel.moduleId}:display`);
-      if (!Number.isFinite(display)) return result;
-      const moduleName = module.typeId || panel.jsonName;
-      const pattern = new RegExp(`(^[\\t ]*${escapeRegExp(moduleName)}[\\t ]+[^\\r\\n]*)`, "m");
-      const table = layer === "fx" || voiceId === 0 ? display : -display;
-      return result.replace(pattern, (_line, callLine) => {
-        const lastArgument = callLine.lastIndexOf(",");
-        if (lastArgument < 0) return callLine;
-        return `${callLine.slice(0, lastArgument + 1)} ${table}`;
-      });
-    };
-  }
   function patchGenerator(system) {
     const generator = system.csoundGen;
     if (!generator || generator.__pulvisRuntimePatched) return;
-    if (hasNativePulvisRuntime(system)) {
-      patchNativePulvisGenerator(system);
-      return;
-    }
     generator.__pulvisRuntimePatched = true;
     generator._pulvisDisplayIds = /* @__PURE__ */ new Map();
     generator._pulvisScopeTables = /* @__PURE__ */ new Map();
@@ -2914,20 +3302,34 @@ ${tables.join("\n")}
     const bank = new PulvisGrainSamples();
     if (existingSlots) bank.slots = existingSlots;
     engine.grainSamples = bank;
-    const internalLifecycleCall = /* @__PURE__ */ Symbol("pulvis-internal-audio-restart");
-    engine._pulvisPlaybackIntent ?? (engine._pulvisPlaybackIntent = 0);
-    for (const name of ["stop", "init"]) {
-      if (typeof engine[name] !== "function" || engine[`__pulvisTracks${name}`]) continue;
-      const original = engine[name];
-      engine[name] = function(...args) {
-        const internal = args[0] === internalLifecycleCall;
-        if (internal) args.shift();
-        else this._pulvisPlaybackIntent++;
-        return original.apply(this, args);
-      };
-      engine[`__pulvisTracks${name}`] = true;
+    const flush = () => {
+      if (engine.state === "running" || !engine._pulvisPendingSamples?.size) return;
+      for (const [slot, entry] of engine._pulvisPendingSamples) {
+        bank.slots.set(slot, entry);
+        bank.pendingSlots.delete(slot);
+      }
+      engine._pulvisPendingSamples.clear();
+    };
+    if (typeof engine.onStateChange === "function") {
+      engine.onStateChange(flush);
+    } else {
+      for (const name of ["stop", "init"]) {
+        const original = engine[name];
+        if (typeof original !== "function") continue;
+        engine[name] = function(...args) {
+          if (name === "init") flush();
+          const result = original.apply(this, args);
+          if (name === "init") return result;
+          if (result?.then) return result.then((value) => {
+            flush();
+            return value;
+          });
+          flush();
+          return result;
+        };
+      }
     }
-    engine.loadGrainSample = async function(slot, file) {
+    engine.loadGrainSample = async function(slot, file, options = {}) {
       if (this._pulvisSampleLoading || this.isRecompiling || this.state === "initializing") {
         throw new Error(localizePulvis({
           en: "Wait for the current audio operation to finish.",
@@ -2936,44 +3338,18 @@ ${tables.join("\n")}
         }));
       }
       this._pulvisSampleLoading = true;
-      const previous = bank.slots.get(slot);
-      const wasRunning = this.state === "running";
-      const playbackIntent = this._pulvisPlaybackIntent;
       try {
-        const entry = await bank.load(slot, file);
-        if (wasRunning && this.state === "running" && this._pulvisPlaybackIntent === playbackIntent) {
-          if (typeof this.stop !== "function" || typeof this.init !== "function") {
-            throw new Error(localizePulvis({
-              en: "This CsModular version cannot restart Csound to load the WAV safely.",
-              zh: "\u5F53\u524D CsModular \u7248\u672C\u65E0\u6CD5\u5B89\u5168\u91CD\u542F Csound \u6765\u8F7D\u5165 WAV\u3002",
-              ru: "\u042D\u0442\u0430 \u0432\u0435\u0440\u0441\u0438\u044F CsModular \u043D\u0435 \u043C\u043E\u0436\u0435\u0442 \u0431\u0435\u0437\u043E\u043F\u0430\u0441\u043D\u043E \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C Csound \u0434\u043B\u044F \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 WAV."
-            }));
-          }
-          await this.stop(internalLifecycleCall);
-          if (this._pulvisPlaybackIntent !== playbackIntent || this.state === "running") return entry;
-          const started = await this.init(internalLifecycleCall);
-          if (started === false || this.state !== "running") {
-            throw new Error(localizePulvis({
-              en: "Csound could not restart with this WAV. Check the file encoding and try again.",
-              zh: "Csound \u65E0\u6CD5\u8F7D\u5165\u8BE5 WAV \u5E76\u91CD\u65B0\u542F\u52A8\uFF0C\u8BF7\u68C0\u67E5\u6587\u4EF6\u7F16\u7801\u540E\u91CD\u8BD5\u3002",
-              ru: "Csound \u043D\u0435 \u0441\u043C\u043E\u0433 \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C\u0441\u044F \u0441 \u044D\u0442\u0438\u043C WAV. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043A\u043E\u0434\u0438\u0440\u043E\u0432\u043A\u0443 \u0444\u0430\u0439\u043B\u0430 \u0438 \u043F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443."
-            }));
-          }
+        const entry = await bank.prepare(slot, file, options?.expectedHash ?? null);
+        if (this.state === "running") {
+          this._pulvisPendingSamples || (this._pulvisPendingSamples = /* @__PURE__ */ new Map());
+          this._pulvisPendingSamples.set(slot, entry);
+          bank.pendingSlots.set(slot, entry);
+          entry.pendingUntilStopped = true;
+        } else {
+          bank.slots.set(slot, entry);
         }
         return entry;
       } catch (error) {
-        if (previous) bank.slots.set(slot, previous);
-        else bank.slots.delete(slot);
-        if (wasRunning && this._pulvisPlaybackIntent === playbackIntent && this.state !== "running" && typeof this.init === "function") {
-          const restored = await this.init(internalLifecycleCall).catch(() => false);
-          if (restored === false || this.state !== "running") {
-            throw new Error(localizePulvis({
-              en: "WAV import failed and the previous audio state could not be restored.",
-              zh: "WAV \u5BFC\u5165\u5931\u8D25\uFF0C\u4E14\u65E0\u6CD5\u6062\u590D\u5148\u524D\u7684\u97F3\u9891\u72B6\u6001\u3002",
-              ru: "\u0418\u043C\u043F\u043E\u0440\u0442 WAV \u043D\u0435 \u0443\u0434\u0430\u043B\u0441\u044F, \u0438 \u043F\u0440\u0435\u0436\u043D\u0435\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0437\u0432\u0443\u043A\u0430 \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C."
-            }));
-          }
-        }
         throw error;
       } finally {
         this._pulvisSampleLoading = false;
@@ -2981,59 +3357,65 @@ ${tables.join("\n")}
     };
     return true;
   }
-  function patchDisplayPolling(system) {
+  function useHostScopePolling(system) {
     const engine = system.csoundEngine;
-    const generator = system.csoundGen;
-    if (!engine || engine.__pulvisRuntimePolling) return;
-    engine.__pulvisRuntimePolling = true;
-    installSampleRuntime(system);
-    engine._scopeBuffers || (engine._scopeBuffers = /* @__PURE__ */ new Map());
-    engine._pulvisRuntimeTimer = setInterval(async () => {
-      if (engine.state !== "running" || !engine.instance || typeof engine.instance.tableCopyOut !== "function") return;
-      if (engine._pulvisRuntimeReadPending) return;
-      const instance = engine.instance;
-      const scopes = generator?._pulvisScopeTables;
-      if (!scopes?.size) return;
-      engine._pulvisRuntimeReadPending = true;
-      let updated = false;
-      try {
-        for (const [key, table] of scopes) {
-          if (instance !== engine.instance) break;
-          try {
-            const data = await instance.tableCopyOut(table);
-            if (data && instance === engine.instance) {
-              engine._scopeBuffers.set(key, data);
-              updated = true;
-            }
-          } catch {
-          }
-        }
-      } finally {
-        engine._pulvisRuntimeReadPending = false;
-      }
-      if (updated) {
+    if (!engine || !["registerScopeTable", "unregisterScopeTable", "getScopeBuffer", "getScopeVersion"].every((name) => typeof engine[name] === "function")) return;
+    const active = /* @__PURE__ */ new Map();
+    let previous;
+    const remove = (key) => {
+      engine.unregisterScopeTable(key);
+      active.delete(key);
+    };
+    const refresh = () => {
+      const scopes = system.csoundGen?._pulvisScopeTables;
+      const panels = /* @__PURE__ */ new Map();
+      if (engine.state === "running" && !engine.isRecompiling && scopes?.size) {
         for (const panel of system.components || []) {
-          if (panel?.pulvisControls) panel.setDirty?.(true);
+          if (panel?.pulvisControls) panels.set(panel.moduleId, panel);
         }
-        system._voiceDirty = true;
-        system._fxDirty = true;
       }
-    }, 33);
-    engine.getScopeBuffer || (engine.getScopeBuffer = function(key) {
-      return this._scopeBuffers.get(key) || null;
-    });
+      for (const [key, entry] of active) {
+        const panel = panels.get(entry.id);
+        if (previous !== scopes || !panel || entry.fft && !panel.pulvisFft) remove(key);
+      }
+      previous = scopes;
+      if (!panels.size) return;
+      for (const [id, panel] of panels) {
+        let dirty = false;
+        for (const key of [id + ":display", id, id + ":spectrum"]) {
+          const fft = key === id + ":spectrum";
+          const table = scopes.get(key);
+          if (table === void 0) continue;
+          if (fft && !panel.pulvisFft) {
+            if (engine.getScopeVersion(key)) remove(key);
+            continue;
+          }
+          if (!active.has(key)) {
+            engine.registerScopeTable(key, table);
+            active.set(key, { id, fft, last: 0 });
+          }
+          const entry = active.get(key);
+          const frame = engine.getScopeVersion(key);
+          if (frame && entry.last !== frame) dirty = true;
+          entry.last = frame;
+        }
+        if (dirty) {
+          panel.setDirty?.(true);
+          if (panel.layer === "fx") system._fxDirty = true;
+          else system._voiceDirty = true;
+        }
+      }
+    };
+    const changeState = (state) => {
+      clearInterval(engine._pulvisRuntimeTimer);
+      refresh();
+      if (state === "running") engine._pulvisRuntimeTimer = setInterval(refresh, 33);
+    };
+    if (typeof engine.onStateChange === "function") engine.onStateChange(changeState);
+    else engine._pulvisRuntimeTimer = setInterval(refresh, 33);
   }
   function patchPulvisPersistence(system) {
-    const loader = system.patchLoader;
-    if (loader && typeof loader.configureModule === "function" && !loader.__pulvisSettingsRestore) {
-      loader.__pulvisSettingsRestore = true;
-      const configureModule = loader.configureModule;
-      loader.configureModule = function(module, moduleDef, ...args) {
-        const result = configureModule.call(this, module, moduleDef, ...args);
-        module?.restorePulvisSettings?.(moduleDef?.pulvisSettings);
-        return result;
-      };
-    }
+    attachSettingsRestore(system.patchLoader);
     if (typeof system.collectModulesForExport === "function" && !system.__pulvisSettingsExport) {
       system.__pulvisSettingsExport = true;
       const collectModulesForExport = system.collectModulesForExport;
@@ -3064,7 +3446,11 @@ ${tables.join("\n")}
         if (result.status === "rejected") console.warn("[Pulvis] Could not restore an engine option:", result.reason);
       }
     };
-    for (const name of ["init", "recompile"]) {
+    const observesState = typeof engine.onStateChange === "function";
+    if (observesState) engine.onStateChange((state) => {
+      if (state === "running") void restore();
+    });
+    for (const name of observesState ? ["recompile"] : ["init", "recompile"]) {
       if (typeof engine[name] !== "function") continue;
       const original = engine[name];
       engine[name] = async function(...args) {
@@ -3103,13 +3489,6 @@ ${tables.join("\n")}
       const moduleId = String(module.id);
       if (ids.has(moduleId)) return `Module ID ${moduleId} is duplicated.`;
       const definition = registry?.[module.name];
-      if (registry && (!definition || typeof definition !== "object")) {
-        return localizePulvis({
-          en: `Module "${module.name}" is not available in this CsModular installation.`,
-          zh: `\u5F53\u524D CsModular \u5B89\u88C5\u4E2D\u627E\u4E0D\u5230\u6A21\u5757\u201C${module.name}\u201D\u3002`,
-          ru: `\u041C\u043E\u0434\u0443\u043B\u044C \xAB${module.name}\xBB \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u0432 \u044D\u0442\u043E\u0439 \u0443\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0435 CsModular.`
-        });
-      }
       if (module.area !== void 0 && typeof module.area !== "string") {
         return `Module ${module.name} has an invalid layer.`;
       }
@@ -3158,6 +3537,37 @@ ${tables.join("\n")}
     }
     return null;
   }
+  async function restoreProjectSamples(system, data) {
+    const sampleModules = (data.modules || []).filter((module) => module?.name === "GrainSample" && ["pulvis", "granular"].includes(module.library));
+    if (!sampleModules.length) return;
+    const manifests = sampleModules.filter((module) => module.pulvisSettings?.sampleManifest).map((module) => module.pulvisSettings.sampleManifest);
+    const bank = system.csoundEngine?.grainSamples;
+    if (bank?.pulvisRuntime !== true || typeof bank.restoreManifest !== "function") return;
+    if (!manifests.length) {
+      bank.clear?.();
+      system.csoundEngine._pulvisPendingSamples?.clear();
+      system.showNotification?.(localizePulvis({
+        en: "This older project has no WAV list. Reload its Grain Sample files, then save the project to record them.",
+        zh: "\u6B64\u65E7\u5DE5\u7A0B\u6CA1\u6709 WAV \u6E05\u5355\u3002\u8BF7\u91CD\u65B0\u8F7D\u5165 Grain Sample \u6587\u4EF6\u5E76\u4FDD\u5B58\u5DE5\u7A0B\uFF0C\u4EE5\u8BB0\u5F55\u91C7\u6837\u4FE1\u606F\u3002",
+        ru: "\u0412 \u0441\u0442\u0430\u0440\u043E\u043C \u043F\u0440\u043E\u0435\u043A\u0442\u0435 \u043D\u0435\u0442 \u0441\u043F\u0438\u0441\u043A\u0430 WAV. \u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u0444\u0430\u0439\u043B\u044B Grain Sample \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0435 \u043F\u0440\u043E\u0435\u043A\u0442, \u0447\u0442\u043E\u0431\u044B \u0437\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0441\u0432\u0435\u0434\u0435\u043D\u0438\u044F \u043E \u043D\u0438\u0445."
+      }));
+      return;
+    }
+    const serialized = new Set(manifests.map((manifest) => JSON.stringify(manifest)));
+    if (serialized.size !== 1) {
+      throw new Error("This project contains conflicting Pulvis sample manifests. The previous project was restored.");
+    }
+    const missing = await bank.restoreManifest(manifests[0]);
+    system.csoundEngine._pulvisPendingSamples?.clear();
+    if (missing.length) {
+      const slots = missing.map((item) => `${item.slot}: ${item.name}`).join(", ");
+      system.showNotification?.(localizePulvis({
+        en: `Missing Pulvis WAV files. Reload these slots: ${slots}.`,
+        zh: `\u627E\u4E0D\u5230 Pulvis WAV \u6587\u4EF6\uFF0C\u8BF7\u91CD\u65B0\u8F7D\u5165\u4EE5\u4E0B\u91C7\u6837\u69FD\uFF1A${slots}\u3002`,
+        ru: `\u0424\u0430\u0439\u043B\u044B WAV Pulvis \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B. \u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u0435 \u0444\u0430\u0439\u043B\u044B \u0432 \u0441\u043B\u043E\u0442\u044B: ${slots}.`
+      }));
+    }
+  }
   function protectFailedProjectLoads(system) {
     const loader = system.patchLoader;
     if (!loader || typeof loader.loadPatch !== "function" || loader.__pulvisTransactionalLoads) return;
@@ -3195,6 +3605,7 @@ ${tables.join("\n")}
         if (loadedModules !== null && loadedModules !== data.modules.length || loadedCables !== null && loadedCables !== expectedCables) {
           throw new Error("The patch could not be fully loaded. The previous project was restored.");
         }
+        await restoreProjectSamples(system, data);
         return result;
       } catch (error) {
         try {
@@ -3234,14 +3645,9 @@ ${tables.join("\n")}
     patchPulvisPersistence(system);
     patchPulvisChannelRestore(api2, system);
     preloadHostCsound(system);
-    if (hasNativePulvisRuntime(system)) {
-      patchNativePulvisGenerator(system);
-      console.info("[Pulvis] Installed user-library UI and sample compatibility on the native Pulvis display runtime.");
-    } else {
-      patchGenerator(system);
-      patchDisplayPolling(system);
-      console.info("[Pulvis] Installed user-library OLED and module menu runtime.");
-    }
+    patchGenerator(system);
+    useHostScopePolling(system);
+    console.info("[Pulvis] Installed user-library OLED and module menu runtime.");
     return true;
   }
 
@@ -3264,6 +3670,7 @@ ${tables.join("\n")}
     getPulvisQuality,
     ModuleContextMenu,
     installPulvisRuntime,
+    retryCsoundPreload: retryPulvisCsoundPreload,
     getPulvisLanguage,
     localizeDefinition
   });
