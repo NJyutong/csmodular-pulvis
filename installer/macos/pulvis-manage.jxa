@@ -4,386 +4,239 @@ ObjC.import('stdlib');
 
 const FM = $.NSFileManager.defaultManager;
 const ENV = $.NSProcessInfo.processInfo.environment;
+const STANDARD_ADDITIONS = Application.currentApplication();
+STANDARD_ADDITIONS.includeStandardAdditions = true;
 const PAYLOAD_ROOT = ObjC.unwrap(ENV.objectForKey('PULVIS_PAYLOAD_DIR')) || '/Library/Application Support/Pulvis/payload';
-const STATE_FILE = '/Library/Application Support/Pulvis/installed-hosts.json';
+const USER_HOME = ObjC.unwrap(ENV.objectForKey('PULVIS_TARGET_HOME')) || ObjC.unwrap(ENV.objectForKey('HOME')) || '';
+const STATE_FILE = '/Library/Application Support/Pulvis/user-install.json';
 const LIBRARY_NAME = 'pulvis';
-const LEGACY_LIBRARY_NAME = 'granular';
-const MIGRATION_MARKER = '_pulvis-library-registration-before-install';
+const INVENTORY_FILE = '_pulvis-installed-sha256.json';
 const MODULE_IDS = ['GrainFreeze', 'GrainSample', 'GrainOsc'];
+const DOWNLOAD_HOST = 'https://github.com/gleb812/csmodular/releases';
+const DOWNLOAD_PLUGIN = 'https://github.com/NJyutong/csmodular-pulvis/releases';
 const OWNED_FILES = [
-    'modules/GrainFreeze.js',
-    'modules/GrainFreeze.txt',
-    'modules/GrainSample.js',
-    'modules/GrainSample.txt',
-    'modules/GrainOsc.js',
-    'modules/GrainOsc.txt',
-    '_meta.json',
-    'README.md',
-    'README.zh-CN.md',
-    'README.ru.md',
-    'LICENSE',
-    'assets/pulvis-icon.png',
-    'assets/pulvis-header-en.png',
-    'assets/pulvis-social-preview.png',
-    'assets/pulvis-header-zh-CN.png',
-    'assets/pulvis-header-ru.png',
-    'examples/pulvis-demo.json',
+    'runtime/PulvisRuntime.js',
+    'modules/GrainFreeze.js', 'modules/GrainFreeze.txt',
+    'modules/GrainSample.js', 'modules/GrainSample.txt',
+    'modules/GrainOsc.js', 'modules/GrainOsc.txt',
+    '_meta.json', 'README.md', 'README.zh-CN.md', 'README.ru.md', 'SOURCES.md', 'LICENSE',
+    'assets/pulvis-icon.png', 'assets/pulvis-header-en.png', 'assets/pulvis-social-preview.png',
+    'assets/pulvis-header-zh-CN.png', 'assets/pulvis-header-ru.png', 'examples/pulvis-demo.json',
+];
+const REQUIRED_HASHED_PAYLOAD = [
+    'runtime/PulvisRuntime.js',
+    '_index.json', '_meta.json',
+    'modules/GrainFreeze.js', 'modules/GrainFreeze.txt',
+    'modules/GrainSample.js', 'modules/GrainSample.txt',
+    'modules/GrainOsc.js', 'modules/GrainOsc.txt',
+    'csound/GrainCore.txt', 'examples/pulvis-demo.json',
 ];
 
-function joinPath(...parts) {
-    return parts.filter(Boolean).join('/').replace(/\/+/g, '/');
-}
-
-function dirname(p) {
-    const clean = p.replace(/\/+$/, '');
-    const idx = clean.lastIndexOf('/');
-    return idx <= 0 ? '/' : clean.slice(0, idx);
-}
-
-function basename(p) {
-    const clean = p.replace(/\/+$/, '');
-    const idx = clean.lastIndexOf('/');
-    return idx < 0 ? clean : clean.slice(idx + 1);
-}
-
-function isDir(p) {
-    const isDirRef = Ref();
-    return FM.fileExistsAtPathIsDirectory(p, isDirRef) && isDirRef[0];
-}
-
-function isFile(p) {
-    const isDirRef = Ref();
-    return FM.fileExistsAtPathIsDirectory(p, isDirRef) && !isDirRef[0];
-}
-
-function mkdirp(p) {
-    const err = Ref();
-    if (!FM.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(p, true, $(), err)) {
-        throw new Error('mkdir failed for ' + p + ': ' + ObjC.unwrap(err[0].localizedDescription));
-    }
-}
+function joinPath(...parts) { return parts.filter(Boolean).join('/').replace(/\/+/g, '/'); }
+function dirname(p) { const clean = p.replace(/\/+$/, ''); const i = clean.lastIndexOf('/'); return i <= 0 ? '/' : clean.slice(0, i); }
+function isDir(p) { const ref = Ref(); return FM.fileExistsAtPathIsDirectory(p, ref) && Boolean(ref[0]); }
+function isFile(p) { const ref = Ref(); return FM.fileExistsAtPathIsDirectory(p, ref) && !ref[0]; }
 
 function readData(p) {
     const data = $.NSData.dataWithContentsOfFile(p);
     if (!data || data.isNil()) throw new Error('Cannot read file: ' + p);
     return data;
 }
-
 function readText(p) {
     const str = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, $());
     if (!str || str.isNil()) throw new Error('Cannot read UTF-8 text: ' + p);
     return ObjC.unwrap(str);
 }
-
-function writeDataAtomic(p, nsData) {
+function shellQuote(value) { return "'" + String(value).replace(/'/g, "'\"'\"'") + "'"; }
+function sha256File(p) {
+    const result = STANDARD_ADDITIONS.doShellScript('/usr/bin/shasum -a 256 ' + shellQuote(p));
+    const digest = result.split(/\s+/)[0];
+    if (!/^[0-9a-f]{64}$/i.test(digest)) throw new Error('Invalid SHA-256 output for ' + p);
+    return digest.toLowerCase();
+}
+function mkdirp(p) {
+    const err = Ref();
+    if (!FM.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(p, true, $(), err)) {
+        throw new Error('mkdir failed for ' + p + ': ' + ObjC.unwrap(err[0].localizedDescription));
+    }
+}
+function writeDataAtomic(p, data) {
     mkdirp(dirname(p));
     const err = Ref();
-    if (!nsData.writeToFileOptionsError(p, $.NSDataWritingAtomic, err)) {
+    if (!data.writeToFileOptionsError(p, $.NSDataWritingAtomic, err)) {
         throw new Error('Cannot write file ' + p + ': ' + ObjC.unwrap(err[0].localizedDescription));
     }
 }
-
 function writeTextAtomic(p, text) {
-    const nsStr = $.NSString.stringWithString(text);
-    const nsData = nsStr.dataUsingEncoding($.NSUTF8StringEncoding);
-    writeDataAtomic(p, nsData);
+    writeDataAtomic(p, $.NSString.stringWithString(text).dataUsingEncoding($.NSUTF8StringEncoding));
 }
-
 function removeFile(p) {
     if (!isFile(p)) return;
     const err = Ref();
-    if (!FM.removeItemAtPathError(p, err)) {
-        throw new Error('Cannot remove ' + p + ': ' + ObjC.unwrap(err[0].localizedDescription));
-    }
+    if (!FM.removeItemAtPathError(p, err)) throw new Error('Cannot remove ' + p + ': ' + ObjC.unwrap(err[0].localizedDescription));
 }
-
 function removeEmptyDir(p) {
     if (!isDir(p)) return;
     const items = FM.contentsOfDirectoryAtPathError(p, $());
-    if (items && !items.isNil() && items.count === 0) {
-        FM.removeItemAtPathError(p, $());
-    }
+    if (items && !items.isNil() && ObjC.unwrap(items).length === 0) FM.removeItemAtPathError(p, $());
 }
+function dataEquals(a, b) { return a && b && !a.isNil() && !b.isNil() && Boolean(a.isEqualToData(b)); }
 
-function movePath(src, dst) {
-    const err = Ref();
-    if (!FM.moveItemAtPathToPathError(src, dst, err)) {
-        throw new Error('Cannot move ' + src + ' to ' + dst + ': ' + ObjC.unwrap(err[0].localizedDescription));
+function verifyPayloadIntegrity() {
+    const manifestPath = joinPath(PAYLOAD_ROOT, '_manifest.sha256.json');
+    if (!isFile(manifestPath)) throw new Error('Integrity check failed: _manifest.sha256.json is missing.');
+    const manifest = JSON.parse(readText(manifestPath));
+    if (!manifest || manifest.algorithm !== 'sha256' || !manifest.files || Array.isArray(manifest.files)) {
+        throw new Error('Integrity check failed: invalid _manifest.sha256.json.');
     }
-}
-
-function dataEquals(a, b) {
-    return a && b && !a.isNil() && !b.isNil() && Boolean(a.isEqualToData(b));
-}
-
-function isLibrariesDir(p) {
-    const idx = joinPath(p, '_index.json');
-    if (!isDir(p) || !isFile(idx)) return false;
-    try {
-        const obj = JSON.parse(readText(idx));
-        return Array.isArray(obj.libraries) && obj.libraries.every(x => typeof x === 'string');
-    } catch (e) {
-        return false;
+    for (const rel of ['_index.json', ...OWNED_FILES, 'csound/GrainCore.txt']) {
+        if (!isFile(joinPath(PAYLOAD_ROOT, rel))) throw new Error('Integrity check failed: required payload file ' + rel + ' is missing.');
     }
-}
-
-function resolveLibrariesDir(raw) {
-    const expanded = ObjC.unwrap($.NSString.stringWithString(raw).stringByExpandingTildeInPath.stringByStandardizingPath);
-    const base = basename(expanded);
-    if ((base === LIBRARY_NAME || base === LEGACY_LIBRARY_NAME) && isLibrariesDir(dirname(expanded))) {
-        return dirname(expanded);
+    for (const rel of REQUIRED_HASHED_PAYLOAD) {
+        if (!Object.prototype.hasOwnProperty.call(manifest.files, rel)) throw new Error('Integrity check failed: ' + rel + ' is missing from the manifest.');
     }
-    if (isLibrariesDir(expanded)) return expanded;
-    for (const sub of ['Contents/Resources/libraries', 'public/libraries', 'dist/libraries', 'resources/libraries', 'libraries']) {
-        const cand = joinPath(expanded, sub);
-        if (isLibrariesDir(cand)) return cand;
-    }
-    throw new Error('Not a valid CsModular libraries folder (missing valid _index.json): ' + expanded);
-}
-
-function detectHostLibraries() {
-    const candidates = [];
-    for (const key of ['CSMODULAR_HOST_ROOT', 'CSMODULAR_ROOT']) {
-        const val = ObjC.unwrap(ENV.objectForKey(key));
-        if (val) candidates.push(val);
-    }
-    candidates.push('/Applications/CsModular.app', '/Applications/CsModular');
-    const home = ObjC.unwrap(ENV.objectForKey('HOME'));
-    if (home) {
-        candidates.push(
-            joinPath(home, 'Applications/CsModular.app'),
-            joinPath(home, 'Applications/CsModular'),
-            joinPath(home, 'Projects/csmodular-main'),
-            joinPath(home, 'Documents/GitHub/csmodular-main'),
-            joinPath(home, 'Code/csmodular-main')
-        );
-    }
-    const found = [];
-    const seen = new Set();
-    for (const root of candidates) {
-        for (const sub of ['', 'Contents/Resources/libraries', 'public/libraries', 'dist/libraries', 'resources/libraries', 'libraries']) {
-            const cand = sub ? joinPath(root, sub) : root;
-            if (isLibrariesDir(cand)) {
-                const std = ObjC.unwrap($.NSString.stringWithString(cand).stringByStandardizingPath);
-                if (!seen.has(std)) {
-                    seen.add(std);
-                    found.push(std);
-                }
-            }
+    for (const [rel, expected] of Object.entries(manifest.files)) {
+        if (!rel || rel.startsWith('/') || rel.split('/').includes('..') || rel.includes('\\')) {
+            throw new Error('Integrity check failed: invalid path in _manifest.sha256.json.');
+        }
+        if (typeof expected !== 'string' || !/^[0-9a-f]{64}$/i.test(expected)) {
+            throw new Error('Integrity check failed: invalid SHA-256 digest for ' + rel + '.');
+        }
+        const candidate = joinPath(PAYLOAD_ROOT, rel);
+        if (isFile(candidate) && sha256File(candidate) !== expected.toLowerCase()) {
+            throw new Error('Integrity check failed: ' + rel + ' has been modified.');
         }
     }
-    return found;
 }
 
-function recordHost(librariesDir, installed) {
-    try {
-        let hosts = [];
-        if (isFile(STATE_FILE)) {
-            hosts = JSON.parse(readText(STATE_FILE));
-            if (!Array.isArray(hosts)) hosts = [];
+function userPluginDirectory() {
+    if (!USER_HOME || USER_HOME === '/var/root') throw new Error('Could not identify the logged-in macOS user. Sign in and run the installer again.');
+    return joinPath(USER_HOME, 'Documents/CsModular/libraries', LIBRARY_NAME);
+}
+function installedHostVersion() {
+    const apps = ['/Applications/CsModular.app', joinPath(USER_HOME, 'Applications/CsModular.app')];
+    for (const app of apps) {
+        const plistPath = joinPath(app, 'Contents/Info.plist');
+        if (!isFile(plistPath)) continue;
+        const info = $.NSDictionary.dictionaryWithContentsOfFile(plistPath);
+        if (info) {
+            const value = ObjC.unwrap(info.objectForKey('CFBundleShortVersionString'));
+            if (value) return String(value);
         }
-        hosts = hosts.filter(h => h !== librariesDir);
-        if (installed) hosts.push(librariesDir);
-        if (hosts.length) {
-            writeTextAtomic(STATE_FILE, JSON.stringify(hosts, null, 2) + '\n');
-        } else {
-            removeFile(STATE_FILE);
-        }
-    } catch (e) {
-        // Non-root user installs may not have write access to /Library/Application Support/Pulvis
     }
+    return null;
 }
-
-function installTo(librariesDir) {
-    if (!isLibrariesDir(librariesDir)) throw new Error('Invalid CsModular libraries folder: ' + librariesDir);
-    const pluginDir = joinPath(librariesDir, LIBRARY_NAME);
-    const legacyDir = joinPath(librariesDir, LEGACY_LIBRARY_NAME);
-    const corePath = joinPath(dirname(librariesDir), 'csound/modules/GrainCore.txt');
-    const hostDemoPath = joinPath(dirname(librariesDir), 'patches/pulvis-demo.json');
-    const hostIndexPath = joinPath(librariesDir, '_index.json');
-    const moduleIndexPath = joinPath(pluginDir, '_index.json');
-    const markerPath = joinPath(pluginDir, MIGRATION_MARKER);
-
-    let migrated = false;
-    const backups = new Map();
-    const backup = p => {
-        if (!backups.has(p)) backups.set(p, isFile(p) ? readData(p) : null);
+function compatibilityIssue(detected = installedHostVersion()) {
+    const meta = JSON.parse(readText(joinPath(PAYLOAD_ROOT, '_meta.json')));
+    const required = meta.csmodularVersion;
+    if (!/^\d+\.\d+\.\d+$/.test(required || '')) throw new Error('Missing CsModular version in Pulvis metadata.');
+    if (detected === required) return null;
+    const locale = ObjC.deepUnwrap($.NSLocale.preferredLanguages)[0] || 'en';
+    const language = String(locale).toLowerCase().split(/[-_]/)[0];
+    const newer = /^\d+\.\d+\.\d+$/.test(detected || '')
+        && detected.split('.').map(Number).join('.') !== required
+        && detected.split('.').map((part, i) => Number(part) - Number(required.split('.')[i])).find(n => n !== 0) > 0;
+    const messages = {
+        en: detected ? 'Detected CsModular ' + detected + '.' : 'Could not read the installed CsModular version.',
+        zh: detected ? '检测到 CsModular ' + detected + '。' : '无法读取已安装的 CsModular 版本。',
+        ru: detected ? 'Обнаружен CsModular ' + detected + '.' : 'Не удалось определить версию установленного CsModular.',
     };
+    const actions = {
+        en: newer ? 'Download Pulvis for this host version.' : 'Download CsModular ' + required + '.',
+        zh: newer ? '请下载适用于此宿主版本的 Pulvis。' : '请下载 CsModular ' + required + '。',
+        ru: newer ? 'Скачайте Pulvis для этой версии хоста.' : 'Скачайте CsModular ' + required + '.',
+    };
+    const url = newer ? DOWNLOAD_PLUGIN : DOWNLOAD_HOST;
+    return (messages[language] || messages.en) + ' ' + (actions[language] || actions.en) + ' ' + url;
+}
+function moduleName(entry) { return typeof entry === 'string' ? entry : entry && entry.name; }
 
+function installTo(pluginDir) {
+    verifyPayloadIntegrity();
+    const issue = compatibilityIssue();
+    if (issue) throw new Error(issue);
+    const expected = userPluginDirectory();
+    if (ObjC.unwrap($.NSString.stringWithString(pluginDir).stringByStandardizingPath)
+        !== ObjC.unwrap($.NSString.stringWithString(expected).stringByStandardizingPath)) {
+        throw new Error('Pulvis can only be installed in the current user’s Documents library: ' + expected);
+    }
+    const indexPath = joinPath(pluginDir, '_index.json');
+    const payloadIndex = JSON.parse(readText(joinPath(PAYLOAD_ROOT, '_index.json')));
+    const current = isFile(indexPath) ? JSON.parse(readText(indexPath)) : payloadIndex;
+    if (!Array.isArray(current.modules)) throw new Error('Invalid Pulvis module index: ' + indexPath);
+    const others = current.modules.filter(entry => !MODULE_IDS.includes(moduleName(entry)));
+    current.modules = others.concat(payloadIndex.modules);
+    const backups = new Map();
+    const backup = path => { if (!backups.has(path)) backups.set(path, isFile(path) ? readData(path) : null); };
     try {
-        if (!isDir(pluginDir) && isDir(legacyDir)) {
-            movePath(legacyDir, pluginDir);
-            migrated = true;
-        }
-
-        const hostIndex = JSON.parse(readText(hostIndexPath));
-        let libs = hostIndex.libraries;
-        const hasMarker = isFile(markerPath);
-        const prior = hasMarker
-            ? readText(markerPath).trim()
-            : libs.includes(LIBRARY_NAME)
-                ? LIBRARY_NAME
-                : (libs.includes(LEGACY_LIBRARY_NAME) && !isDir(legacyDir) ? LEGACY_LIBRARY_NAME : 'none');
-
-        const payloadIndex = JSON.parse(readText(joinPath(PAYLOAD_ROOT, '_index.json')));
-        let existingModules = [];
-        if (isFile(moduleIndexPath)) {
-            const existingObj = JSON.parse(readText(moduleIndexPath));
-            if (!Array.isArray(existingObj.modules)) throw new Error('Invalid module index: ' + moduleIndexPath);
-            existingModules = existingObj.modules.filter(m => !MODULE_IDS.includes(typeof m === 'string' ? m : m.name));
-        }
-
         for (const rel of OWNED_FILES) {
-            const dst = joinPath(pluginDir, rel);
-            backup(dst);
-            writeDataAtomic(dst, readData(joinPath(PAYLOAD_ROOT, rel)));
+            const target = joinPath(pluginDir, rel);
+            backup(target);
+            writeDataAtomic(target, readData(joinPath(PAYLOAD_ROOT, rel)));
         }
-
-        backup(corePath);
-        writeDataAtomic(corePath, readData(joinPath(PAYLOAD_ROOT, 'csound/GrainCore.txt')));
-        backup(hostDemoPath);
-        writeDataAtomic(hostDemoPath, readData(joinPath(PAYLOAD_ROOT, 'examples/pulvis-demo.json')));
-
-        backup(moduleIndexPath);
-        writeTextAtomic(moduleIndexPath, JSON.stringify({ modules: existingModules.concat(payloadIndex.modules) }, null, 2) + '\n');
-
-        if (!hasMarker) {
-            backup(markerPath);
-            writeTextAtomic(markerPath, prior);
+        backup(indexPath);
+        writeTextAtomic(indexPath, JSON.stringify(current, null, 2) + '\n');
+        const hashes = {};
+        for (const rel of OWNED_FILES) hashes[rel] = sha256File(joinPath(pluginDir, rel));
+        const inventoryPath = joinPath(pluginDir, INVENTORY_FILE);
+        backup(inventoryPath);
+        writeTextAtomic(inventoryPath, JSON.stringify(hashes, null, 2) + '\n');
+        writeTextAtomic(STATE_FILE, JSON.stringify({ pluginDirectory: pluginDir }, null, 2) + '\n');
+        console.log('Installed Pulvis in the user library: ' + pluginDir);
+    } catch (error) {
+        for (const [path, previous] of Array.from(backups.entries()).reverse()) {
+            try { if (previous === null) removeFile(path); else writeDataAtomic(path, previous); } catch (ignored) {}
         }
-
-        if (prior === LEGACY_LIBRARY_NAME) {
-            libs = libs.map(x => x === LEGACY_LIBRARY_NAME ? LIBRARY_NAME : x);
-        }
-        if (!libs.includes(LIBRARY_NAME)) libs.push(LIBRARY_NAME);
-        hostIndex.libraries = libs;
-        backup(hostIndexPath);
-        writeTextAtomic(hostIndexPath, JSON.stringify(hostIndex, null, 2) + '\n');
-
-        recordHost(librariesDir, true);
-        console.log('Installed Pulvis into ' + pluginDir);
-    } catch (err) {
-        for (const [p, old] of backups.entries()) {
-            try {
-                if (old === null) removeFile(p);
-                else writeDataAtomic(p, old);
-            } catch (e) {}
-        }
-        if (migrated && isDir(pluginDir) && !isDir(legacyDir)) {
-            try { movePath(pluginDir, legacyDir); } catch (e) {}
-        }
-        throw err;
+        throw error;
     }
 }
 
-function uninstallFrom(librariesDir) {
-    const pluginDir = joinPath(librariesDir, LIBRARY_NAME);
-    if (!isDir(pluginDir)) {
-        recordHost(librariesDir, false);
-        return;
-    }
-    const legacyDir = joinPath(librariesDir, LEGACY_LIBRARY_NAME);
-    const corePath = joinPath(dirname(librariesDir), 'csound/modules/GrainCore.txt');
-    const hostIndexPath = joinPath(librariesDir, '_index.json');
-    const moduleIndexPath = joinPath(pluginDir, '_index.json');
-    const markerPath = joinPath(pluginDir, MIGRATION_MARKER);
-    const prior = isFile(markerPath) ? readText(markerPath).trim() : 'none';
-
-    let others = [];
-    if (isFile(moduleIndexPath)) {
-        const modObj = JSON.parse(readText(moduleIndexPath));
-        others = (modObj.modules || []).filter(m => !MODULE_IDS.includes(typeof m === 'string' ? m : m.name));
-        if (others.length) {
-            writeTextAtomic(moduleIndexPath, JSON.stringify({ modules: others }, null, 2) + '\n');
-        } else {
-            removeFile(moduleIndexPath);
-        }
-    }
-
+function uninstallFrom(pluginDir) {
+    if (!isDir(pluginDir)) return;
+    const indexPath = joinPath(pluginDir, '_index.json');
+    const inventoryPath = joinPath(pluginDir, INVENTORY_FILE);
+    const inventory = isFile(inventoryPath) ? JSON.parse(readText(inventoryPath)) : {};
+    const payloadIndex = JSON.parse(readText(joinPath(PAYLOAD_ROOT, '_index.json')));
+    const current = isFile(indexPath) ? JSON.parse(readText(indexPath)) : payloadIndex;
+    const others = Array.isArray(current.modules) ? current.modules.filter(entry => !MODULE_IDS.includes(moduleName(entry))) : [];
+    if (others.length) {
+        current.modules = others;
+        writeTextAtomic(indexPath, JSON.stringify(current, null, 2) + '\n');
+    } else removeFile(indexPath);
     for (const rel of OWNED_FILES) {
-        if (rel === '_meta.json' && others.length) continue;
         const target = joinPath(pluginDir, rel);
-        const bundled = joinPath(PAYLOAD_ROOT, rel);
-        if (isFile(target) && (!isFile(bundled) || dataEquals(readData(target), readData(bundled)))) {
-            removeFile(target);
-        }
+        const expected = inventory[rel];
+        if (isFile(target) && expected && sha256File(target) === expected) removeFile(target);
     }
-    removeFile(markerPath);
-
-    const bundledCore = joinPath(PAYLOAD_ROOT, 'csound/GrainCore.txt');
-    if (isFile(corePath) && (!isFile(bundledCore) || dataEquals(readData(corePath), readData(bundledCore)))) {
-        removeFile(corePath);
-        removeEmptyDir(dirname(corePath));
-        removeEmptyDir(dirname(dirname(corePath)));
+    removeFile(inventoryPath);
+    for (const sub of ['modules', 'assets', 'examples', 'runtime', '']) removeEmptyDir(sub ? joinPath(pluginDir, sub) : pluginDir);
+    if (isFile(STATE_FILE)) {
+        try { if (JSON.parse(readText(STATE_FILE)).pluginDirectory === pluginDir) removeFile(STATE_FILE); } catch (ignored) {}
     }
-
-    for (const sub of ['modules', 'assets', 'examples']) removeEmptyDir(joinPath(pluginDir, sub));
-    removeEmptyDir(pluginDir);
-
-    if (isFile(hostIndexPath)) {
-        const hostIndex = JSON.parse(readText(hostIndexPath));
-        let libs = hostIndex.libraries || [];
-        if (prior === LEGACY_LIBRARY_NAME && others.length) {
-            libs = libs.map(x => x === LIBRARY_NAME ? LEGACY_LIBRARY_NAME : x);
-        } else if (!others.length) {
-            libs = libs.filter(x => x !== LIBRARY_NAME);
-        }
-        hostIndex.libraries = libs;
-        writeTextAtomic(hostIndexPath, JSON.stringify(hostIndex, null, 2) + '\n');
-    }
-
-    if (prior === LEGACY_LIBRARY_NAME && isDir(pluginDir) && !isDir(legacyDir)) {
-        movePath(pluginDir, legacyDir);
-    }
-    recordHost(librariesDir, false);
-    console.log('Removed Pulvis from ' + librariesDir);
+    console.log('Removed Pulvis from the user library: ' + pluginDir);
 }
 
 function run(argv) {
     try {
-        if (!argv || argv.length === 0 || argv[0] === '-h' || argv[0] === '--help') {
-            console.log('Usage:');
-            console.log('  pulvis-install <csmodular-app-or-libraries-dir>');
-            console.log('  pulvis-install install <csmodular-app-or-libraries-dir>');
-            console.log('  pulvis-install uninstall <csmodular-app-or-libraries-dir>');
-            console.log('  pulvis-install auto-install');
-            console.log('  pulvis-install auto-uninstall');
+        const command = argv && argv[0];
+        if (!command || command === '-h' || command === '--help') {
+            console.log('Usage: pulvis-install [auto-install|auto-uninstall|install|uninstall [user-library-path]]');
             return;
         }
-        const cmd = argv[0];
-        if (cmd === 'auto-install') {
-            const hosts = detectHostLibraries();
-            if (hosts.length === 0) {
-                console.log('Pulvis payload installed to ' + PAYLOAD_ROOT);
-                console.log('No CsModular app found in /Applications. Run: pulvis-install /path/to/CsModular.app');
-                return;
-            }
-            for (const h of hosts) installTo(h);
+        if (command === 'auto-install' || command === 'install') {
+            installTo(argv[1] || userPluginDirectory());
             return;
         }
-        if (cmd === 'auto-uninstall') {
-            let hosts = [];
-            if (isFile(STATE_FILE)) {
-                try { hosts = JSON.parse(readText(STATE_FILE)); } catch (e) { hosts = []; }
-            }
-            for (const h of hosts) {
-                if (isDir(h)) uninstallFrom(h);
-            }
+        if (command === 'auto-uninstall' || command === 'uninstall') {
+            let path = argv[1];
+            if (!path && isFile(STATE_FILE)) path = JSON.parse(readText(STATE_FILE)).pluginDirectory;
+            uninstallFrom(path || userPluginDirectory());
             return;
         }
-        if (cmd === 'install') {
-            if (argv.length < 2) throw new Error('Missing target CsModular path.');
-            installTo(resolveLibrariesDir(argv[1]));
-            return;
-        }
-        if (cmd === 'uninstall') {
-            if (argv.length < 2) throw new Error('Missing target CsModular path.');
-            uninstallFrom(resolveLibrariesDir(argv[1]));
-            return;
-        }
-        installTo(resolveLibrariesDir(cmd));
-    } catch (err) {
-        console.log('pulvis-install error: ' + err.message);
+        installTo(command);
+    } catch (error) {
+        console.log('pulvis-install error: ' + error.message);
         $.exit(1);
     }
 }
+run($.NSProcessInfo.processInfo.arguments.js.slice(4).map(ObjC.unwrap));

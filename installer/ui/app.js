@@ -18,35 +18,36 @@ const text = {
     modOscDesc: '4 carrier waves, phase warp & timing scatter',
     languageLabel: 'Language',
     locationLabel: 'Install location',
-    locationDetail: 'CsModular module library',
-    choose: 'Browse',
-    selectFolder: 'Choose the CsModular libraries folder.',
-    detectingHost: 'Looking for CsModular…',
-    hostNotFound: 'CsModular was not found automatically. Browse to its libraries folder.',
-    chooseFolderTitle: 'Select the CsModular libraries folder',
+    locationDetail: "Current user's Documents library",
+    selectFolder: 'Documents/CsModular/libraries/pulvis',
+    detectingHost: 'Checking the installed CsModular version…',
+    hostNotFound: 'Install the official CsModular desktop app before installing Pulvis.',
     checking: 'Checking installation…',
     install: 'Install',
     update: 'Update plugin',
     uninstall: 'Uninstall',
     copyright: 'Copyright © 2026 Zhang Shengwei',
-    license: 'MIT License',
-    note: 'Close CsModular before installing or updating. Restart it when installation is complete.',
-    compatibility: 'Requires CsModular with Pulvis library integration and WAV import support.',
-    selectFirst: 'Select the libraries folder from your CsModular installation.',
-    absent: 'The plugin is not installed in this host folder.',
+    license: 'GPL-3.0 License',
+    note: 'The package installs the existing Pulvis panel, OLED and menu runtime in your user library. Close CsModular before installing; restart it afterward. Grain Sample WAV import is still pending.',
+    compatibility: 'Requires the official CsModular 0.2.2 desktop app.',
+    selectFirst: 'Pulvis installs in the current user’s Documents library.',
+    absent: 'Pulvis is not installed in the current user’s library.',
     installed: 'Installed version {version}.',
     working: 'Installing plugin files…',
     removing: 'Removing plugin files…',
     installedDone: 'Pulvis {version} is installed. Restart CsModular to load it.',
-    legacyDetected: 'An older user-library copy exists and may take priority over the selected host.',
-    installedLegacy: 'Installed in the host folder. An existing user-library copy may take priority.',
-    removedDone: 'Plugin modules removed from the selected host folder.',
-    installConfirm: 'Install or update Pulvis in this host folder? Plugin files will be replaced.',
-    removeConfirm: 'Remove Pulvis from this host folder?',
-    permissionDenied: 'Access denied. Close CsModular and run this installer with administrator/root privileges, then try again.',
-    invalidFolder: 'Choose the CsModular libraries folder containing its _index.json file.',
-    unsupportedHost: 'This is not a valid CsModular libraries folder. Update CsModular and choose its libraries folder.',
-    folderMissing: 'The selected folder does not exist. Choose the CsModular libraries folder again.',
+    removedDone: 'Pulvis modules removed from the current user’s Documents library.',
+    installConfirm: 'Install or update Pulvis in the current user’s Documents library?',
+    removeConfirm: 'Remove Pulvis from the current user’s Documents library?',
+    permissionDenied: 'Access denied. Check that the current user can write to Documents.',
+    invalidFolder: 'The current user’s Documents library path is invalid.',
+    unsupportedHost: 'This installer only supports the official CsModular desktop app.',
+    hostVersionMismatch: 'This Pulvis build needs CsModular {required}. Detected: {detected}. Download the matching host version.',
+    hostVersionUnknown: 'Could not read the installed CsModular version. Install CsModular {required} and try again.',
+    downloadHost: 'Download CsModular',
+    downloadPlugin: 'Download Pulvis',
+    pluginVersionMismatch: 'Detected CsModular {detected}. This Pulvis build was made for {required}. Download the Pulvis build for your host version.',
+    folderMissing: 'The Documents library folder is unavailable.',
     failed: 'The operation failed: {error}',
     unavailable: 'Run this installer as a desktop application.'
   },
@@ -67,35 +68,36 @@ const text = {
     modOscDesc: '4 种内置载波波形、相位扭曲与时间散布',
     languageLabel: '语言',
     locationLabel: '安装位置',
-    locationDetail: 'CsModular 模块库',
-    choose: '浏览',
-    selectFolder: '请选择 CsModular 的 libraries 文件夹。',
-    detectingHost: '正在查找 CsModular…',
-    hostNotFound: '未能自动找到 CsModular。请浏览选择它的 libraries 文件夹。',
-    chooseFolderTitle: '选择 CsModular 的 libraries 文件夹',
+    locationDetail: '当前用户的文档模块库',
+    selectFolder: '文档/CsModular/libraries/pulvis',
+    detectingHost: '正在检查已安装的 CsModular 版本…',
+    hostNotFound: '请先安装官方 CsModular 桌面版，再安装 Pulvis。',
     checking: '正在检查安装状态…',
     install: '安装',
     update: '更新插件',
     uninstall: '卸载',
     copyright: '版权所有 © 2026 Zhang Shengwei',
-    license: 'MIT 许可证',
-    note: '安装或更新前请关闭 CsModular，安装完成后重新启动。',
-    compatibility: '需要集成 Pulvis（pulvis）模块库并支持 WAV 导入的 CsModular 版本。',
-    selectFirst: '请先选择 CsModular 安装目录中的 libraries 文件夹。',
-    absent: '此宿主目录中尚未安装插件。',
+    license: 'GPL-3.0 许可证',
+    note: '安装包会将现有 Pulvis 面板、OLED 和菜单运行时安装到用户库。安装前请关闭 CsModular，完成后重新启动。Grain Sample WAV 导入仍待完成。',
+    compatibility: '需要官方 CsModular 0.2.2 桌面版。',
+    selectFirst: 'Pulvis 将安装到当前用户的文档模块库。',
+    absent: '当前用户的模块库中尚未安装 Pulvis。',
     installed: '已安装版本 {version}。',
     working: '正在安装插件文件…',
     removing: '正在移除插件文件…',
     installedDone: '微粒 {version} 已安装。请重新启动 CsModular 以加载模块。',
-    legacyDetected: '检测到旧的用户模块库副本，它可能优先加载。',
-    installedLegacy: '已安装到宿主目录，已有的用户模块库副本可能优先加载。',
-    removedDone: '已从所选宿主目录移除颗粒模块。',
-    installConfirm: '要在此宿主目录中安装或更新微粒吗？插件文件会被替换。',
-    removeConfirm: '要从此宿主目录移除微粒吗？',
-    permissionDenied: '没有写入权限。请关闭 CsModular，以管理员/root 权限运行安装器后重试。',
-    invalidFolder: '请选择包含 _index.json 的 CsModular libraries 文件夹。',
-    unsupportedHost: '此目录不是有效的 CsModular libraries 文件夹。请更新 CsModular 后重新选择。',
-    folderMissing: '所选目录不存在，请重新选择 CsModular 的 libraries 文件夹。',
+    removedDone: '已从当前用户的文档模块库移除 Pulvis 模块。',
+    installConfirm: '要在当前用户的文档模块库中安装或更新微粒吗？',
+    removeConfirm: '要从当前用户的文档模块库中移除微粒吗？',
+    permissionDenied: '访问被拒绝。请检查当前用户是否有权写入“文档”目录。',
+    invalidFolder: '当前用户的文档模块库路径无效。',
+    unsupportedHost: '此安装器仅支持官方 CsModular 桌面版。',
+    hostVersionMismatch: '此 Pulvis 版本需要 CsModular {required}。检测到：{detected}。请下载对应版本的宿主。',
+    hostVersionUnknown: '无法读取已安装的 CsModular 版本。请安装 CsModular {required} 后重试。',
+    downloadHost: '下载 CsModular',
+    downloadPlugin: '下载 Pulvis',
+    pluginVersionMismatch: '检测到 CsModular {detected}。当前 Pulvis 构建适用于 {required}。请下载与你的宿主版本匹配的 Pulvis。',
+    folderMissing: '文档模块库目录不可用。',
     failed: '操作失败：{error}',
     unavailable: '请将此安装器作为桌面应用运行。'
   },
@@ -116,35 +118,36 @@ const text = {
     modOscDesc: '4 формы волны, деформация фазы и тайминг',
     languageLabel: 'Язык',
     locationLabel: 'Место установки',
-    locationDetail: 'Библиотека модулей CsModular',
-    choose: 'Обзор',
-    selectFolder: 'Выберите папку libraries CsModular.',
-    detectingHost: 'Поиск CsModular…',
-    hostNotFound: 'Не удалось автоматически найти CsModular. Выберите его папку libraries.',
-    chooseFolderTitle: 'Выберите папку libraries CsModular',
+    locationDetail: 'Библиотека в Documents текущего пользователя',
+    selectFolder: 'Documents/CsModular/libraries/pulvis',
+    detectingHost: 'Проверка установленной версии CsModular…',
+    hostNotFound: 'Сначала установите официальное настольное приложение CsModular.',
     checking: 'Проверка установки…',
     install: 'Установить',
     update: 'Обновить плагин',
     uninstall: 'Удалить',
     copyright: 'Авторское право © 2026 Zhang Shengwei',
-    license: 'Лицензия MIT',
-    note: 'Перед установкой или обновлением закройте CsModular. После установки запустите его снова.',
-    compatibility: 'Требуется CsModular с интеграцией библиотеки Pulvis (pulvis) и поддержкой импорта WAV.',
-    selectFirst: 'Сначала выберите папку libraries из каталога установки CsModular.',
-    absent: 'В выбранной папке хоста плагин не установлен.',
+    license: 'Лицензия GPL-3.0',
+    note: 'Пакет устанавливает готовые панель, OLED и меню Pulvis в библиотеку пользователя. Перед установкой закройте CsModular, затем запустите его снова. Импорт WAV в Grain Sample ещё не завершён.',
+    compatibility: 'Требуется официальное настольное приложение CsModular 0.2.2.',
+    selectFirst: 'Pulvis будет установлен в Documents текущего пользователя.',
+    absent: 'Pulvis не установлен в библиотеку текущего пользователя.',
     installed: 'Установлена версия {version}.',
     working: 'Установка файлов плагина…',
     removing: 'Удаление файлов плагина…',
     installedDone: '«Пульвис» {version} установлен. Перезапустите CsModular, чтобы загрузить модули.',
-    legacyDetected: 'Найдена старая копия в пользовательской библиотеке. Она может загружаться первой.',
-    installedLegacy: 'Плагин установлен в папку хоста, но копия в пользовательской библиотеке может загружаться первой.',
-    removedDone: 'Модули гранулярного синтеза удалены из выбранной папки хоста.',
-    installConfirm: 'Установить или обновить «Пульвис» в этой папке хоста? Файлы плагина будут заменены.',
-    removeConfirm: 'Удалить «Пульвис» из этой папки хоста?',
-    permissionDenied: 'Нет прав на запись. Закройте CsModular и запустите установщик с правами администратора/root.',
-    invalidFolder: 'Выберите папку libraries CsModular, в которой находится файл _index.json.',
-    unsupportedHost: 'Это недопустимая папка libraries CsModular. Обновите CsModular и выберите её снова.',
-    folderMissing: 'Выбранная папка не найдена. Выберите папку libraries CsModular ещё раз.',
+    removedDone: 'Модули Pulvis удалены из Documents текущего пользователя.',
+    installConfirm: 'Установить или обновить Pulvis в Documents текущего пользователя?',
+    removeConfirm: 'Удалить Pulvis из Documents текущего пользователя?',
+    permissionDenied: 'Нет доступа к папке Documents текущего пользователя.',
+    invalidFolder: 'Путь к пользовательской библиотеке Documents недействителен.',
+    unsupportedHost: 'Установщик поддерживает только официальное настольное приложение CsModular.',
+    hostVersionMismatch: 'Эта сборка Pulvis требует CsModular {required}. Обнаружена версия {detected}. Скачайте подходящую версию хоста.',
+    hostVersionUnknown: 'Не удалось определить версию CsModular. Установите CsModular {required} и повторите попытку.',
+    downloadHost: 'Скачать CsModular',
+    downloadPlugin: 'Скачать Pulvis',
+    pluginVersionMismatch: 'Обнаружен CsModular {detected}. Эта сборка Pulvis предназначена для {required}. Скачайте Pulvis для своей версии хоста.',
+    folderMissing: 'Папка Documents недоступна.',
     failed: 'Не удалось выполнить операцию: {error}',
     unavailable: 'Запустите установщик как настольное приложение.'
   }
@@ -171,14 +174,10 @@ let busy = false;
 let librariesDirectory = null;
 let statusMessage = { key: 'detectingHost', values: {}, kind: '' };
 
-try {
-  librariesDirectory = localStorage.getItem('pulvis-libraries-directory') || null;
-} catch {}
-
 const invoke = window.__TAURI__?.core?.invoke;
-const chooseButton = document.querySelector('#choose');
 const installButton = document.querySelector('#install');
 const uninstallButton = document.querySelector('#uninstall');
+const compatibilityButton = document.querySelector('#compatibility-link');
 const versionNode = document.querySelector('.version');
 versionNode.textContent = `v${INSTALLER_VERSION}`;
 const statusNode = document.querySelector('#status');
@@ -206,7 +205,30 @@ function say(key, values = {}, kind = '') {
   statusNode.textContent = format(key, values);
   statusNode.dataset.kind = kind;
   statusNode.closest('.status-line')?.setAttribute('data-kind', kind);
+  const showLink = ['hostVersionMismatch', 'hostVersionUnknown', 'pluginVersionMismatch'].includes(key);
+  compatibilityButton.hidden = !showLink;
+  if (showLink) {
+    const plugin = key === 'pluginVersionMismatch';
+    compatibilityButton.dataset.target = plugin ? 'plugin' : 'host';
+    compatibilityButton.textContent = words[plugin ? 'downloadPlugin' : 'downloadHost'];
+  }
 }
+
+function newerHostVersion(detected, required) {
+  const read = version => version?.match(/^\d+\.\d+\.\d+/)?.[0].split('.').map(Number);
+  const actual = read(detected), expected = read(required);
+  if (!actual || !expected) return false;
+  const firstDifference = actual.findIndex((part, index) => part !== expected[index]);
+  return firstDifference >= 0 && actual[firstDifference] > expected[firstDifference];
+}
+
+compatibilityButton.addEventListener('click', async () => {
+  try {
+    await invoke('open_compatibility_page', { target: compatibilityButton.dataset.target });
+  } catch (error) {
+    showError(error);
+  }
+});
 
 function applyLanguage(nextLanguage, persist = false) {
   language = nextLanguage;
@@ -240,13 +262,11 @@ function render(state) {
   destinationNode.textContent = destination;
   destinationNode.title = destination;
   installButton.textContent = state.installed ? words.update : words.install;
-  installButton.disabled = !librariesDirectory || !invoke;
+  installButton.disabled = !librariesDirectory || !invoke || !state.hostCompatible;
   uninstallButton.disabled = !librariesDirectory || !state.installed || !invoke;
 
-  if (state.installed && state.legacyUserCopyPresent) {
-    say('installedLegacy', {}, 'error');
-  } else if (state.legacyUserCopyPresent) {
-    say('legacyDetected');
+  if (!state.hostCompatible && state.requiredHostVersion) {
+    showHostVersionError(state.requiredHostVersion, state.hostVersion);
   } else {
     say(state.installed ? 'installed' : 'absent', { version: state.version || '—' }, state.installed ? 'success' : '');
   }
@@ -259,13 +279,21 @@ function renderNoHost() {
   destinationNode.title = words.selectFolder;
   installButton.disabled = true;
   uninstallButton.disabled = true;
-  chooseButton.disabled = !invoke;
   say('hostNotFound');
+}
+
+function showHostVersionError(required, detected) {
+  let key = 'hostVersionUnknown';
+  if (detected) key = newerHostVersion(detected, required) ? 'pluginVersionMismatch' : 'hostVersionMismatch';
+  say(key, { required, detected }, 'error');
 }
 
 function showError(error) {
   const message = String(error);
-  if (message.startsWith('permission-denied')) {
+  if (message.startsWith('host-version-mismatch|')) {
+    const [, required, detected] = message.split('|');
+    showHostVersionError(required, detected);
+  } else if (message.startsWith('permission-denied')) {
     say('permissionDenied', {}, 'error');
   } else if (message.startsWith('library-folder-invalid')) {
     say('invalidFolder', {}, 'error');
@@ -283,12 +311,10 @@ async function refresh() {
     destinationNode.textContent = words.selectFolder;
     installButton.disabled = true;
     uninstallButton.disabled = true;
-    chooseButton.disabled = true;
     say('unavailable', {}, 'error');
     return;
   }
 
-  chooseButton.disabled = false;
   if (!librariesDirectory) {
     renderNoHost();
     return;
@@ -315,24 +341,7 @@ async function initialize() {
     return;
   }
 
-  if (librariesDirectory) {
-    say('checking');
-    try {
-      render(await invoke('installer_status', { librariesDirectory }));
-
-      return;
-    } catch (error) {
-      if (String(error).startsWith('permission-denied')) {
-        showError(error);
-        return;
-      }
-      librariesDirectory = null;
-      try {
-        localStorage.removeItem('pulvis-libraries-directory');
-      } catch {}
-    }
-  }
-
+  librariesDirectory = null;
   destinationNode.textContent = words.selectFolder;
   say('detectingHost');
   try {
@@ -340,9 +349,6 @@ async function initialize() {
 
     if (detectedDirectory) {
       librariesDirectory = detectedDirectory;
-      try {
-        localStorage.setItem('pulvis-libraries-directory', detectedDirectory);
-      } catch {}
       await refresh();
     } else {
       renderNoHost();
@@ -364,50 +370,25 @@ document.querySelectorAll('[data-language]').forEach(button => {
 async function exclusive(operation) {
   if (busy) return;
   busy = true;
-  chooseButton.disabled = installButton.disabled = uninstallButton.disabled = true;
+  installButton.disabled = uninstallButton.disabled = true;
   try { await operation(); }
   finally {
     busy = false;
-    chooseButton.disabled = !invoke;
-    installButton.disabled = !invoke || !current;
+    installButton.disabled = !invoke || !current?.hostCompatible;
     uninstallButton.disabled = !invoke || !current?.installed;
   }
 }
 
-chooseButton.addEventListener('click', () => exclusive(async () => {
-  if (!invoke) return;
-  chooseButton.disabled = true;
-  try {
-    const selected = await invoke('select_libraries_directory', {
-      title: words.chooseFolderTitle,
-      initialDirectory: displayPath(librariesDirectory)
-    });
-    if (selected) {
-      librariesDirectory = selected;
-      try {
-        localStorage.setItem('pulvis-libraries-directory', selected);
-      } catch {}
-      await refresh();
-    }
-  } catch (error) {
-    showError(error);
-  }
-}));
-
 installButton.addEventListener('click', () => exclusive(async () => {
   if (!librariesDirectory) return;
-  if ((current?.installed || current?.legacyUserCopyPresent) && !window.confirm(words.installConfirm)) return;
+  if (current?.installed && !window.confirm(words.installConfirm)) return;
   installButton.disabled = true;
   uninstallButton.disabled = true;
   say('working');
   try {
     const state = await invoke('install_plugin', { librariesDirectory });
     render(state);
-    if (state.legacyUserCopyPresent) {
-      say('installedLegacy', {}, 'error');
-    } else {
-      say('installedDone', { version: state.version || INSTALLER_VERSION }, 'success');
-    }
+    say('installedDone', { version: state.version || INSTALLER_VERSION }, 'success');
   } catch (error) {
     showError(error);
   }

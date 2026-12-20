@@ -1,14 +1,66 @@
-// Install into a compatible source checkout. Publish the host registration last.
-import { lstat, mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+// Verify the host version and prepare a standalone Pulvis user library.
+import { createHash } from 'node:crypto';
+import { lstat, realpath, mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Strict SHA-256 tamper verification before staging any files.
+async function verifyInstallIntegrity() {
+    const manifestPath = resolve(root, '_manifest.sha256.json');
+    let manifest;
+    try {
+        manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+    } catch {
+        throw new Error('Integrity check failed: missing or unreadable _manifest.sha256.json. Installation aborted.');
+    }
+    if (manifest?.algorithm !== 'sha256' || !manifest.files || typeof manifest.files !== 'object' || Object.keys(manifest.files).length === 0) {
+        throw new Error('Integrity check failed: invalid _manifest.sha256.json format. Installation aborted.');
+    }
+    for (const [relPath, expectedHash] of Object.entries(manifest.files)) {
+        let bytes;
+        try {
+            bytes = await readFile(resolve(root, relPath));
+        } catch {
+            throw new Error(`Integrity check failed: required file "${relPath}" is missing. Installation aborted.`);
+        }
+        const actualHash = createHash('sha256').update(bytes).digest('hex');
+        if (actualHash !== expectedHash) {
+            throw new Error(`Integrity check failed: "${relPath}" has been modified (expected ${expectedHash.slice(0, 12)}…, got ${actualHash.slice(0, 12)}…). Installation aborted to prevent tampered or malicious files.`);
+        }
+    }
+}
+await verifyInstallIntegrity();
 const host = resolve(process.argv[2] || process.env.CSMODULAR_HOST_ROOT || resolve(root, '../csmodular-main'));
-const patch = resolve(root, 'integration/csmodular.patch');
-const compatibilityUpdate = resolve(root, 'integration/wav-session-compat.patch');
-const git = (args, file = patch) => execFileSync('git', ['-c', `safe.directory=${host.replaceAll('\\', '/')}`, 'apply', ...args, file], { cwd: host, stdio: 'pipe' });
+const metadata = JSON.parse(await readFile(join(root, '_meta.json'), 'utf8'));
+const requiredVersion = metadata.csmodularVersion;
+let hostVersion;
+try {
+    const hostPackage = JSON.parse(await readFile(join(host, 'package.json'), 'utf8'));
+    if (hostPackage.name === 'csmodular') hostVersion = hostPackage.version;
+} catch (error) {
+    if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+}
+if (!requiredVersion || hostVersion !== requiredVersion) {
+    const locale = process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale;
+    const language = locale.toLowerCase().split(/[-_.]/)[0];
+    const versionParts = version => /^(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number);
+    const detected = versionParts(hostVersion);
+    const required = versionParts(requiredVersion);
+    const difference = required && detected?.map((part, index) => part - required[index]).find(Boolean);
+    const messages = {
+        en: hostVersion ? `Detected CsModular ${hostVersion}.` : 'Could not read the CsModular version.',
+        zh: hostVersion ? `检测到 CsModular ${hostVersion}。` : '无法读取 CsModular 版本。',
+        ru: hostVersion ? `Обнаружен CsModular ${hostVersion}.` : 'Не удалось определить версию CsModular.',
+    };
+    const action = {
+        en: `Pulvis ${metadata.version} supports CsModular ${requiredVersion}.`,
+        zh: `Pulvis ${metadata.version} 支持 CsModular ${requiredVersion}。`,
+        ru: `Pulvis ${metadata.version} поддерживает CsModular ${requiredVersion}.`,
+    };
+    const target = difference > 0 ? 'https://github.com/NJyutong/csmodular-pulvis/releases' : 'https://github.com/gleb812/csmodular/releases';
+    throw new Error(`${messages[language] ?? messages.en} ${action[language] ?? action.en} ${target}`);
+}
 async function stat(path) {
     try { return await lstat(path); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -19,55 +71,33 @@ async function directory(path) {
     return !!info;
 }
 
-const libraries = join(host, 'public/libraries');
+// Stage an isolated Documents library for development. The host is read-only.
+const output = resolve(process.env.CSMODULAR_TEST_RESULTS_DIR || join(root, 'test-results'));
+const libraries = join(output, 'Documents', 'CsModular', 'libraries');
 const target = join(libraries, 'pulvis');
-const legacy = join(libraries, 'granular');
-const lock = join(host, '.pulvis-install-lock');
+const lock = join(libraries, '.pulvis-install-lock');
+async function ensureOutsideHost(path) {
+    const source = await realpath(host);
+    let ancestor = path;
+    while (!await stat(ancestor)) ancestor = dirname(ancestor);
+    const resolved = resolve(await realpath(ancestor), relative(ancestor, path));
+    const rel = relative(source, resolved);
+    if (!isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep)) {
+        throw new Error('Choose a test results directory outside the CsModular host.');
+    }
+}
+await ensureOutsideHost(output);
+await mkdir(output, { recursive: true });
+for (const path of [join(output, 'Documents'), dirname(libraries), libraries]) {
+    if (!await directory(path)) await mkdir(path);
+}
 await mkdir(lock);
 let staging;
-const applied = [];
-const studioUpdate = resolve(root, 'integration/studio-upgrade.patch');
-const liveUpdates = ['display-menu.patch', 'studio-release-update.patch', 'studio-live-update.patch', 'studio-display-update.patch']
-    .map(name => resolve(root, 'integration', name));
-const renderer = '--include=src/ui/PulvisPanel.js';
-function matches(file, flags = []) {
-    try { git([...flags, '--check'], file); return true; }
-    catch { return false; }
-}
-function apply(file, flags = []) {
-    git(flags, file);
-    applied.push({ file, flags });
-}
-let migrated = false;
 const undo = [];
 const created = [];
 let preserveBackup = false;
 try {
-    const syncAssets = process.argv.includes('--sync-assets');
-    // A locally maintained host may have its own menus and patch loader. Verify
-    // the full audio/display integration before refreshing only its public assets.
-    const audioDisplay = [renderer, '--include=src/csound/*', '--include=src/ModuleFactory.js'];
-    if (syncAssets && (!matches(patch, ['--reverse', ...audioDisplay])
-        || !matches(resolve(root, 'integration/display-menu.patch'), ['--reverse', '--include=src/ui/ModuleContextMenu.js']))) {
-        throw new Error('The local host audio and display code must be integrated before syncing assets.');
-    }
-    const alreadyInstalled = syncAssets || matches(patch, ['--reverse']);
-    const studioMigration = !alreadyInstalled && liveUpdates.find(file => matches(file));
-    if (!alreadyInstalled && !matches(patch) && !studioMigration && !matches(studioUpdate) && !matches(compatibilityUpdate)) {
-        throw new Error('Host integration does not match this checkout. Review integration/csmodular.patch.');
-    }
-    await directory(join(host, 'public'));
-    await directory(libraries);
-    const indexPath = join(libraries, '_index.json');
-    const index = JSON.parse(await readFile(indexPath, 'utf8'));
-    if (!Array.isArray(index.libraries)) throw new Error('Host library index has no libraries array.');
-    const hasTarget = await directory(target);
-    const hasLegacy = await directory(legacy);
-    const migrate = !hasTarget && hasLegacy;
-    if (!hasTarget || !hasLegacy) index.libraries = index.libraries.map(name => name === 'granular' ? 'pulvis' : name);
-    index.libraries = index.libraries.filter((name, i, all) => name !== 'pulvis' || all.indexOf(name) === i);
-    if (!index.libraries.includes('pulvis')) index.libraries.push('pulvis');
-
+    await directory(target);
     const files = new Map();
     const modules = JSON.parse(await readFile(join(root, '_index.json'), 'utf8'));
     const ids = new Set(modules.modules.map(item => item.name));
@@ -75,42 +105,27 @@ try {
         const path = `modules/${id}.${ext}`;
         files.set(join(target, path), await readFile(join(root, path)));
     }
-    const oldIndex = join(migrate ? legacy : target, '_index.json');
-    let merged = modules;
-    if (await stat(oldIndex)) {
-        merged = JSON.parse(await readFile(oldIndex, 'utf8'));
-        if (!Array.isArray(merged.modules)) throw new Error('Invalid module index.');
-        merged.modules = [...merged.modules.filter(m => !ids.has(typeof m === 'string' ? m : m?.name)), ...modules.modules];
+    const indexPath = join(target, '_index.json');
+    let index = modules;
+    const existingIndex = await stat(indexPath);
+    if (existingIndex) {
+        if (!existingIndex.isFile()) throw new Error('Expected a regular library index.');
+        index = JSON.parse(await readFile(indexPath, 'utf8'));
+        if (!Array.isArray(index.modules)) throw new Error('Invalid module index.');
+        index.modules = [...index.modules.filter(m => !ids.has(typeof m === 'string' ? m : m?.name)), ...modules.modules];
     }
-    files.set(join(target, '_index.json'), JSON.stringify(merged, null, 2) + '\n');
-    for (const path of ['_meta.json', 'README.md', 'README.zh-CN.md', 'README.ru.md', 'SOURCES.md', 'LICENSE', 'assets/pulvis-icon.png', 'assets/pulvis-header-en.png', 'assets/pulvis-social-preview.png', 'assets/pulvis-header-zh-CN.png', 'assets/pulvis-header-ru.png']) {
-        files.set(join(target, path), await readFile(join(root, path)));
-    }
-    files.set(join(host, 'public/csound/modules/GrainCore.txt'), await readFile(join(root, 'csound/GrainCore.txt')));
-    files.set(join(host, 'public/patches/pulvis-demo.json'), await readFile(join(root, 'examples/pulvis-demo.json')));
+    for (const path of [
+        '_meta.json', 'runtime/PulvisRuntime.js', 'examples/pulvis-demo.json',
+        'README.md', 'README.zh-CN.md', 'README.ru.md', 'SOURCES.md', 'LICENSE',
+        'assets/pulvis-icon.png', 'assets/pulvis-header-en.png', 'assets/pulvis-header-zh-CN.png', 'assets/pulvis-header-ru.png',
+    ]) files.set(join(target, path), await readFile(join(root, path)));
     files.set(indexPath, JSON.stringify(index, null, 2) + '\n');
-    staging = await mkdtemp(join(host, '.pulvis-stage-'));
+
+    staging = await mkdtemp(join(libraries, '.pulvis-stage-'));
     let n = 0;
     for (const contents of files.values()) await writeFile(join(staging, String(n++)), contents);
-    if (!alreadyInstalled) {
-        if (matches(patch)) {
-            apply(patch);
-        } else if (studioMigration) {
-            apply(studioMigration);
-        } else {
-            // Upgrades keep unrelated host edits. Verify the whole integration before publishing.
-            if (matches(compatibilityUpdate)) apply(compatibilityUpdate);
-            if (!matches(studioUpdate) || !matches(patch, [renderer])) {
-                throw new Error('Host integration does not match this checkout. Review integration/csmodular.patch.');
-            }
-            apply(studioUpdate);
-            apply(patch, [renderer]);
-        }
-        git(['--reverse', '--check']);
-    }
-    if (migrate) { await rename(legacy, target); migrated = true; }
     async function ensureDir(path) {
-        if (path === host) return;
+        if (path === libraries) return;
         await ensureDir(dirname(path));
         if (!await directory(path)) { await mkdir(path); created.push(path); }
     }
@@ -126,8 +141,7 @@ try {
         await rename(join(staging, String(n++)), path);
         entry.installed = true;
     }
-    console.log(applied.length ? 'Applied host integration.' : 'Host integration is already installed.');
-    console.log(`Installed Pulvis in ${target}`);
+    console.log(`Staged Pulvis for CsModular ${hostVersion} in ${target}`);
 } catch (error) {
     try {
         for (const {path, backup, installed} of undo.reverse()) {
@@ -135,8 +149,6 @@ try {
             if (backup) await rename(backup, path);
         }
         for (const path of created.reverse()) await rmdir(path);
-        if (migrated) await rename(target, legacy);
-        for (const { file, flags } of applied.reverse()) git(['--reverse', ...flags], file);
     } catch (recovery) {
         preserveBackup = true;
         throw new AggregateError([error, recovery], `Install rollback failed. Backups: ${staging}`);

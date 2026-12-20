@@ -1,0 +1,155 @@
+#module-context-menu {
+  display: none;
+  position: fixed;
+  z-index: 15000;
+  width: min(17rem, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 6px;
+  color: #e7efeb;
+  background: #202a29;
+  border: 1px solid #50615c;
+  border-radius: 12px;
+  font: 13px/1.45 system-ui, sans-serif;
+  color-scheme: dark;
+}
+#module-context-menu .module-menu-title {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 9px 9px 12px; border-bottom: 1px solid #47534f;
+  font-size: 15px; font-weight: 650; overflow-wrap: anywhere;
+}
+#module-context-menu .module-category { color: #adc3ba; font-size: 12px; font-weight: 450; white-space: nowrap; flex-shrink: 0; }
+#module-context-menu .module-action, #module-context-menu .module-layers button {
+  box-sizing: border-box; border: 0; border-radius: 6px; color: inherit; background: transparent;
+  cursor: pointer; font: inherit;
+}
+#module-context-menu .module-action { width: 100%; padding: 9px; text-align: start; font-weight: 580; }
+#module-context-menu button.module-action:hover, #module-context-menu .module-layers button:hover { background: #34443f; }
+#module-context-menu button:focus-visible { outline: 2px solid #aae0cb; outline-offset: -2px; }
+#module-context-menu .module-layers { display: flex; gap: 3px; align-items: center; margin: 5px 0; padding: 8px; border-block: 1px solid #47534f; }
+#module-context-menu .module-layers span { flex: 1; color: #becac5; }
+#module-context-menu .module-layers button { padding: 5px 9px; }
+#module-context-menu .module-layers button[aria-pressed=true] { color: #102720; background: #b0dbc7; font-weight: 650; }
+#module-context-menu .destructive { color: #ffb9ab; }
+
+#module-context-menu .pulvis-language { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; }
+#module-context-menu .pulvis-language select {
+  font: inherit;
+  padding: 4px 9px;
+  border: 1px solid #50615c;
+  border-radius: 7px;
+  background: #283432;
+  color: #e7efeb;
+  cursor: pointer;
+}
+#module-context-menu .pulvis-language select:hover { background: #31403d; border-color: #6b827b; }
+#module-context-menu .pulvis-language select:focus-visible { outline: 2px solid #aae0cb; outline-offset: -1px; }
+
+#module-context-menu .pulvis-engine-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+}
+#module-context-menu .pulvis-engine-option {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 45%);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 9px;
+  color: #becac5;
+  font: inherit;
+  line-height: 1.25;
+}
+#module-context-menu .pulvis-engine-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#module-context-menu .pulvis-engine-option select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #50615c;
+  border-radius: 6px;
+  background: #283432;
+  color: #e7efeb;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+#module-context-menu .pulvis-engine-option select:focus-visible,
+#module-context-menu .pulvis-engine-option input[type=range]:focus-visible {
+  outline: 2px solid #aae0cb;
+  outline-offset: 1px;
+}
+#module-context-menu .pulvis-engine-slider {
+  grid-template-columns: minmax(0, 1fr) minmax(64px, 82px);
+}
+#module-context-menu .pulvis-engine-option input[type=range] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+@supports (appearance: base-select) {
+  #module-context-menu .pulvis-language select,
+  #module-context-menu .pulvis-language select::picker(select) {
+    appearance: base-select;
+  }
+  #module-context-menu .pulvis-language select {
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 7px;
+  }
+  #module-context-menu .pulvis-language select::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid #50615c;
+    border-radius: 9px;
+    background: #202a29;
+    color: #e7efeb;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  }
+  #module-context-menu .pulvis-language select option {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: transparent;
+    color: #e7efeb;
+  }
+  #module-context-menu .pulvis-language select option:hover { background: #34443f; }
+  #module-context-menu .pulvis-language select option:checked { background: #2d3d38; font-weight: 600; }
+}
+
+.pulvis-about-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid #526861;
+  border-radius: 12px;
+  background: #192321;
+  color: #f1f6f3;
+  font: 14px/1.45 system-ui, sans-serif;
+  box-shadow: 0 12px 40px #0006;
+  color-scheme: dark;
+}
+.pulvis-about-dialog::backdrop { background: rgb(10 16 16 / 58%); }
+.pulvis-about-dialog img { float: right; border-radius: 8px; }
+.pulvis-about-dialog h2 { margin: 0; font-size: 21px; }
+.pulvis-about-dialog p { margin: 3px 0 16px; color: #bdcbc5; }
+.pulvis-about-dialog dl { clear: both; border-block: 1px solid #42534d; padding: 14px 0; margin: 0 0 14px; }
+.pulvis-about-dialog dt { color: #bdcbc5; font-size: 12px; }
+.pulvis-about-dialog dd { margin: 2px 0 12px; overflow-wrap: anywhere; }
+.pulvis-about-dialog dd:last-child { margin-bottom: 0; }
+.pulvis-about-dialog a { color: #b0e8d4; }
+.pulvis-about-dialog small { display: block; color: #bdcbc5; white-space: pre-line; }
+.pulvis-about-dialog button { display: block; margin: 16px 0 0 auto; border: 0; border-radius: 6px; padding: 6px 16px; color: #12241e; background: #b0dbc7; font: inherit; cursor: pointer; }

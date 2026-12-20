@@ -5,11 +5,12 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')).version;
+const { version } = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
 const requireReleaseAssets = process.argv.includes('--require-release-assets');
+const releaseDirectoryArgument = process.argv.find(argument => argument.startsWith('--release-dir='))?.slice('--release-dir='.length);
 const files = ['README.md', 'README.zh-CN.md', 'README.ru.md'];
 const releaseBase = `https://github.com/NJyutong/csmodular-pulvis/releases/download/v${version}/`;
-const releaseNames = [
+const assetNames = version => [
     `Pulvis-${version}-windows-x64.exe`,
     `Pulvis-${version}-windows-arm64.exe`,
     `Pulvis-${version}-macos-arm64.pkg`,
@@ -18,6 +19,7 @@ const releaseNames = [
     `Pulvis-${version}-source.zip`,
     'SHA256SUMS.txt',
 ];
+const releaseNames = assetNames(version);
 const releaseUrls = new Set(releaseNames.map(name => `${releaseBase}${name}`));
 const localizedNames = ['Pulvis', '微粒', 'Пульвис'];
 const featureLines = [
@@ -41,8 +43,10 @@ for (let index = 0; index < files.length; index++) {
     assert.equal(nav, expectedNav, `${file} links only to the other language editions`);
     const localizedName = localizedNames[index];
     assert(markdown.includes(localizedName), `${file} starts with its localized Pulvis name`);
-    for (const name of releaseNames.filter(name => !name.endsWith('-source.zip'))) {
-        assert(markdown.includes(releaseBase + name), `${file} links to ${name}`);
+    assert(markdown.includes('https://github.com/NJyutong/csmodular-pulvis/releases'),
+        `${file} links to the Pulvis release history`);
+    if (markdown.includes('/releases/download/')) {
+        for (const url of releaseUrls) assert(markdown.includes(url), file + ' must link to ' + url);
     }
     const language = ['en', 'zh-CN', 'ru'][index];
     const header = `assets/pulvis-header-${language}.png`;
@@ -69,8 +73,8 @@ for (let index = 0; index < files.length; index++) {
 }
 
 if (requireReleaseAssets) {
-    const releaseDirectory = resolve(root, 'release-assets', version);
-    const packageNames = releaseNames.slice(0, -1);
+    const releaseDirectory = resolve(releaseDirectoryArgument || resolve(root, 'release-assets', version));
+    const packageNames = assetNames(version).slice(0, -1);
     const expectedRows = [];
     for (const name of packageNames) {
         const packagePath = resolve(releaseDirectory, name);
@@ -85,7 +89,7 @@ if (requireReleaseAssets) {
     const manifestPath = resolve(releaseDirectory, 'SHA256SUMS.txt');
     assert(existsSync(manifestPath), `Release checksum manifest exists: ${manifestPath}`);
     assert.equal(readFileSync(manifestPath, 'utf8'), `${expectedRows.join('\n')}\n`,
-        'SHA256SUMS.txt matches all three downloadable packages');
+        'SHA256SUMS.txt matches every downloadable package in this release candidate');
 }
 const socialPreview = readFileSync(resolve(root, 'assets/pulvis-social-preview.png'));
 assert.equal(socialPreview.toString('hex', 0, 8), '89504e470d0a1a0a', 'GitHub social preview is a PNG');

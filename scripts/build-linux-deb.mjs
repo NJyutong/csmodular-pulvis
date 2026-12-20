@@ -16,13 +16,19 @@ assert.equal(process.platform, 'linux', 'The Debian package must be built on Lin
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageJson = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+const sourceMetadata = JSON.parse(await readFile(resolve(root, '_meta.json'), 'utf8'));
 const version = packageJson.version;
+assert.match(packageJson.csmodularVersion || '', /^\d+\.\d+\.\d+$/, 'The package must declare its required CsModular version.');
+assert.equal(sourceMetadata.version, version, '_meta.json must match the Pulvis package version.');
+assert.equal(sourceMetadata.csmodularVersion, packageJson.csmodularVersion,
+    '_meta.json must declare the same required CsModular version as package.json.');
 const outputDirectory = resolve(process.argv[2] || resolve(root, 'release-assets', version));
 const run = await createBuildRun({ platform: 'linux', version });
 const keepRun = process.env.PULVIS_KEEP_BUILD_TEMP === '1';
 const logParts = [];
 
 const PAYLOAD_FILES = [
+    'runtime/PulvisRuntime.js',
     'modules/GrainFreeze.js',
     'modules/GrainFreeze.txt',
     'modules/GrainSample.js',
@@ -30,10 +36,12 @@ const PAYLOAD_FILES = [
     'modules/GrainOsc.js',
     'modules/GrainOsc.txt',
     '_index.json',
+    '_manifest.sha256.json',
     '_meta.json',
     'README.md',
     'README.zh-CN.md',
     'README.ru.md',
+    'SOURCES.md',
     'LICENSE',
     'assets/pulvis-icon.png',
     'assets/pulvis-header-en.png',
@@ -98,7 +106,11 @@ try {
     await chmod(manageDst, 0o755);
     totalBytes += (await readFile(manageSrc)).length;
 
-    await copyFile(resolve(root, 'LICENSE'), resolve(docDir, 'copyright'));
+    await copyFile(resolve(root, 'SOURCES.md'), resolve(docDir, 'SOURCES.md'));
+    const licenseText = await readFile(resolve(root, 'LICENSE'), 'utf8');
+    await writeFile(resolve(docDir, 'copyright'),
+        `Pulvis\nCopyright © 2026 Zhang Shengwei\nLicense: ${packageJson.license}\n`
+        + 'See SOURCES.md for component notices.\n\n' + licenseText);
 
     const installedSizeKb = Math.max(1, Math.ceil(totalBytes / 1024));
     const control = [
@@ -108,7 +120,7 @@ try {
         'Priority: optional',
         'Architecture: amd64',
         `Installed-Size: ${installedSizeKb}`,
-        'Depends: python3',
+        'Depends: python3 (>= 3.10)',
         'Maintainer: Zhang Shengwei <https://github.com/NJyutong/csmodular-pulvis>',
         'Homepage: https://github.com/NJyutong/csmodular-pulvis',
         'Description: Pulvis granular synthesis plugin library for CsModular',
@@ -124,7 +136,7 @@ try {
         '#!/bin/sh',
         'set -e',
         'if [ "$1" = "configure" ] && [ -x /usr/bin/pulvis-install ]; then',
-        '    /usr/bin/pulvis-install auto-install || true',
+        '    /usr/bin/pulvis-install auto-install',
         'fi',
         'exit 0',
         '',
@@ -137,7 +149,7 @@ try {
         'set -e',
         'if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then',
         '    if [ -x /usr/bin/pulvis-install ]; then',
-        '        /usr/bin/pulvis-install auto-uninstall || true',
+        '        /usr/bin/pulvis-install auto-uninstall',
         '    fi',
         'fi',
         'exit 0',
@@ -163,6 +175,33 @@ try {
     assert.equal(fieldMap.get('Architecture'), 'amd64', 'Debian package architecture is amd64.');
     assert.equal(fieldMap.get('Package'), 'pulvis', 'Debian package name is pulvis.');
     assert(!metadata.stdout.toLowerCase().includes('webkit'), 'Debian package has no WebKit/WebView dependency.');
+
+    const extractedDir = resolve(run.workDirectory, 'verify-extracted');
+    await mkdir(extractedDir, { recursive: true });
+    const extract = runCommand('dpkg-deb', ['--extract', builtDeb, extractedDir]);
+    assert.equal(extract.status, 0, 'The built Debian package payload must be extractable.');
+    const embeddedMetadata = JSON.parse(await readFile(
+        resolve(extractedDir, 'usr/share/pulvis/payload/_meta.json'), 'utf8'));
+    assert.equal(embeddedMetadata.version, version, 'Debian payload metadata matches the package version.');
+    assert.equal(embeddedMetadata.csmodularVersion, packageJson.csmodularVersion,
+        'Debian payload preserves the required CsModular version.');
+    assert.deepEqual(
+        await readFile(resolve(extractedDir, 'usr/bin/pulvis-install')),
+        await readFile(resolve(root, 'installer/linux/pulvis-manage.py')),
+        'Debian package embeds the manager source used for this build.',
+    );
+    const controlDir = resolve(run.workDirectory, 'verify-control');
+    await mkdir(controlDir, { recursive: true });
+    const extractControl = runCommand('dpkg-deb', ['--control', builtDeb, controlDir]);
+    assert.equal(extractControl.status, 0, 'The Debian control scripts must be extractable.');
+    const packagedPostinst = await readFile(resolve(controlDir, 'postinst'), 'utf8');
+    assert.match(packagedPostinst, /pulvis-install auto-install/);
+    assert.doesNotMatch(packagedPostinst, /auto-install\s*\|\|\s*true/,
+        'Debian postinst must report manager failures instead of hiding them.');
+    const packagedPrerm = await readFile(resolve(controlDir, 'prerm'), 'utf8');
+    assert.match(packagedPrerm, /pulvis-install auto-uninstall/);
+    assert.doesNotMatch(packagedPrerm, /auto-uninstall\s*\|\|\s*true/,
+        'Debian prerm must report uninstall failures instead of leaving orphaned modules silently.');
 
     const artifact = await stageVerifiedArtifact({
         sourcePath: builtDeb,

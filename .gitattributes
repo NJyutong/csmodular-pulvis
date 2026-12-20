@@ -16,6 +16,7 @@ examples/pulvis-demo.json text eol=lf
 
 # Keep release archives focused on the plugin, excluding development-only files.
 .github/** export-ignore
+integration/** export-ignore
 P*-CROSS-PLATFORM-ACCEPTANCE.md export-ignore
 P*-CROSS-PLATFORM-ACCEPTANCE.json export-ignore
 AGENTS.md export-ignore

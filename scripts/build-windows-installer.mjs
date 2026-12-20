@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { access, mkdir, readFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,12 @@ assert.equal(process.platform, 'win32', 'The native Windows installer must be bu
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const packageJson = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
+const sourceMetadata = JSON.parse(await readFile(resolve(root, '_meta.json'), 'utf8'));
 const version = packageJson.version;
+assert.match(packageJson.csmodularVersion || '', /^\d+\.\d+\.\d+$/, 'The package must declare its required CsModular version.');
+assert.equal(sourceMetadata.version, version, '_meta.json must match the Pulvis package version.');
+assert.equal(sourceMetadata.csmodularVersion, packageJson.csmodularVersion,
+    '_meta.json must declare the same required CsModular version as package.json.');
 
 const SUPPORTED_ARCHES = new Set(['x64', 'arm64']);
 
@@ -58,7 +63,8 @@ async function buildWindowsArch(arch) {
             maxBuffer: 64 * 1024 * 1024,
         });
         const formatted = formatBuildLog({
-            command: [command, ...args].join(' '),
+            command: [command, ...args].map(arg => arg === process.env.PULVIS_WINDOWS_SIGN_CERT_PASSWORD
+                && process.env.PULVIS_WINDOWS_SIGN_CERT_PASSWORD ? '[REDACTED]' : arg).join(' '),
             stdout: result.stdout || '',
             stderr: result.stderr || '',
             error: result.error,
@@ -112,6 +118,26 @@ async function buildWindowsArch(arch) {
         const result = runCommand(compiler, args);
         assert.equal(result.status, 0, `Inno Setup (${arch}) build failed with exit code ${result.status}.`);
         const source = resolve(innoOutputDirectory, outputName);
+        const certificate = process.env.PULVIS_WINDOWS_SIGN_CERT_BASE64;
+        const password = process.env.PULVIS_WINDOWS_SIGN_CERT_PASSWORD;
+        const isReleaseTag = process.env.GITHUB_REF_TYPE === 'tag';
+        if (isReleaseTag) assert(certificate && password,
+            'Tagged Windows releases require PULVIS_WINDOWS_SIGN_CERT_BASE64 and PULVIS_WINDOWS_SIGN_CERT_PASSWORD secrets.');
+        if (certificate && password) {
+            const certificatePath = resolve(run.workDirectory, 'pulvis-signing.pfx');
+            try {
+                await writeFile(certificatePath, Buffer.from(certificate, 'base64'), { flag: 'wx' });
+                const signed = runCommand('signtool.exe', [
+                    'sign', '/f', certificatePath, '/p', password, '/fd', 'SHA256',
+                    '/tr', 'http://timestamp.digicert.com', '/td', 'SHA256', source,
+                ]);
+                assert.equal(signed.status, 0, `Authenticode signing failed for ${outputName}.`);
+                const verified = runCommand('signtool.exe', ['verify', '/pa', '/v', source]);
+                assert.equal(verified.status, 0, `Authenticode verification failed for ${outputName}.`);
+            } finally {
+                await rm(certificatePath, { force: true });
+            }
+        }
         const artifact = await stageVerifiedArtifact({
             sourcePath: source,
             outputDirectory,

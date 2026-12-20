@@ -157,8 +157,7 @@ button { min-height: 36px; padding: 0 16px; border: 1.25px solid transparent; bo
 button:hover:not(:disabled) { transform: translateY(-1px); }
 button:focus-visible { outline: 3px solid rgba(79, 70, 229, .28); outline-offset: 2px; }
 button:disabled { cursor: default; opacity: .48; }
-.browse { flex: 0 0 auto; color: #0f172a; border-color: #cbd5e1; background: #ffffff; }
-.browse:hover:not(:disabled), .secondary:hover:not(:disabled) { border-color: #94a3b8; background: #f1f5f9; }
+.secondary:hover:not(:disabled) { border-color: #94a3b8; background: #f1f5f9; }
 
 .status-line {
   min-width: 0;
