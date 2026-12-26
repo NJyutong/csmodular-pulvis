@@ -3,7 +3,7 @@ name = "pulvis-installer"
 version = "0.0.7"
 description = "Cross-platform installer for the Pulvis library"
 authors = ["Zhang Shengwei"]
-license = "MIT"
+license-file = "../../LICENSE"
 edition = "2021"
 rust-version = "1.90"
 

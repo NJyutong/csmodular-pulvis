@@ -365,7 +365,7 @@ await writeFile(resolve(root, '_meta.json'), JSON.stringify({
     displayName: 'Pulvis',
     displayNameI18n: copy('Pulvis', '微粒', 'Пульвис'),
     version: packageJson.version,
-    license: packageJson.license,
+    license: 'LicenseRef-MITNC-1.1',
     csmodularVersion: packageJson.csmodularVersion,
     description: 'Original Csound granular synthesis: live ring, sample table and periodic wave sources.',
 }, null, 2) + '\n');

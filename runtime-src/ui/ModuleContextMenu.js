@@ -80,7 +80,7 @@ export class ModuleContextMenu {
       links.append(term, value);
     };
     addLink({ en: 'Project website', zh: '项目网址', ru: 'Сайт проекта' }, url, url);
-    addLink({ en: 'License', zh: '许可证', ru: 'Лицензия' }, 'MIT', url + '/blob/HEAD/LICENSE');
+    addLink({ en: 'License', zh: '许可证', ru: 'Лицензия' }, 'MITNC-1.1', url + '/blob/HEAD/LICENSE');
     const copyright = document.createElement('small');
     copyright.textContent = '© 2026 Zhang Shengwei';
     const close = document.createElement('button');

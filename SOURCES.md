@@ -4,11 +4,38 @@
 
 Copyright © 2026 Zhang Shengwei
 
-Pulvis is distributed under the [MIT License](LICENSE).
+Pulvis is distributed under the [MIT + No Capture License (MITNC-1.1)](LICENSE). See the [upstream template](https://github.com/the-shop/mitnc/tree/v1.1).
 The following notices apply to the identified components.
 Distribute this file alongside `LICENSE` with the plugin.
 
 ## MIT notices for included components
+
+### Earlier Pulvis code
+
+MIT License
+
+Copyright (c) 2026 CsModular granular library contributors
+Copyright (c) 2026 Zhang Shengwei
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+### CsModular components
 
 The notice below covers the original CsModular UI files listed under
 “User-library UI runtime” and the original installer code from the staging
@@ -93,7 +120,7 @@ The installer runtime packages the existing Pulvis UI implementation from the lo
 `src/ui/positionContextMenu.js`, `src/ui/module-menu.css`, and
 `src/utils/locale.js`. The Pulvis panel, its OLED rendering, and shared menu styles
 were copied unchanged. The About dialog in `ModuleContextMenu.js` uses the
-embedded Pulvis icon and links to the Pulvis MIT license. The original
+embedded Pulvis icon and links to the Pulvis MITNC-1.1 license. The original
 CsModular UI files retain Gleb Rogozinski’s MIT notice above. The Pulvis
 runtime bootstrap and compatibility bridge are Pulvis integration code; they wrap
 the stock module menu instead of replacing it. No CsModular host files were changed.

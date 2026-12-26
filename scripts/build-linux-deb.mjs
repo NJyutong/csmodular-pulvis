@@ -109,7 +109,7 @@ try {
     await copyFile(resolve(root, 'SOURCES.md'), resolve(docDir, 'SOURCES.md'));
     const licenseText = await readFile(resolve(root, 'LICENSE'), 'utf8');
     await writeFile(resolve(docDir, 'copyright'),
-        `Pulvis\nCopyright © 2026 Zhang Shengwei\nLicense: ${packageJson.license}\n`
+        `Pulvis\nCopyright © 2026 Zhang Shengwei\nLicense: MITNC-1.1\n`
         + 'See SOURCES.md for component notices.\n\n' + licenseText);
 
     const installedSizeKb = Math.max(1, Math.ceil(totalBytes / 1024));

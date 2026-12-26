@@ -152,7 +152,7 @@ try {
         assert(Math.abs(rect.y + rect.height / 2 - viewport.height / 2) <= 1);
         const url = 'https://github.com/NJyutong/csmodular-pulvis';
         assert.equal(await dialog.getByRole('link', {name: url}).getAttribute('href'), url);
-        assert.equal(await dialog.getByRole('link', {name: 'MIT'}).getAttribute('href'), url + '/blob/HEAD/LICENSE');
+        assert.equal(await dialog.getByRole('link', {name: 'MITNC-1.1'}).getAttribute('href'), url + '/blob/HEAD/LICENSE');
         assert.match(await dialog.innerText(), /Zhang Shengwei/);
         assert.match(await dialog.innerText(), /v\d+\.\d+\.\d+/);
         if (i === 0) await page.keyboard.press('Escape');

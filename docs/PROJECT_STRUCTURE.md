@@ -10,7 +10,7 @@ csmodular-pulvis-pro/
 ├── README.zh-CN.md                   Simplified Chinese user manual
 ├── README.ru.md                      Russian user manual
 ├── release-notes/0.0.7.md            Release text in Chinese, English and Russian
-├── LICENSE                           MIT License
+├── LICENSE                           MITNC-1.1 License
 ├── SOURCES.md                        Component origins, copyrights and license notices
 ├── _index.json / _meta.json          Library metadata
 ├── _manifest.sha256.json             Install-time SHA-256 integrity manifest

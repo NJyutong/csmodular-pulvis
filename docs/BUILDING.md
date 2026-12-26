@@ -4,7 +4,7 @@ This page describes how Pulvis installers and the source archive are built, chec
 
 ## License files
 
-Include [LICENSE](../LICENSE) (MIT License) and [SOURCES.md](../SOURCES.md) (component notices) with each installation. Build the source archive from the same commit as the installers and publish it alongside them. Check that the archive contains the sources and build scripts needed to reproduce that release.
+Include [LICENSE](../LICENSE) (MITNC-1.1 License) and [SOURCES.md](../SOURCES.md) (component notices) with each installation. Build the source archive from the same commit as the installers and publish it alongside them. Check that the archive contains the sources and build scripts needed to reproduce that release.
 
 ## Source-checkout installation
 
