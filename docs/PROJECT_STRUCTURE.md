@@ -1,11 +1,11 @@
 # Pulvis project structure
 
-Pulvis is a standalone granular synthesis plugin library for the CsModular host. This repository contains module definitions, the shared Csound engine, desktop installers, an example patch and three user manuals. Desktop packages install only to the current user's Documents library.
+Pulvis is a standalone granular synthesis plugin library for the CsModular host. This repository contains module definitions, the shared Csound engine, an example patch and three user manuals. Desktop packages install only to the current user's Documents library.
 
 ## Main files
 
 ```text
-csmodular-pulvis-pro/
+csmodular-pulvis/
 ├── README.md                         English user manual
 ├── README.zh-CN.md                   Simplified Chinese user manual
 ├── README.ru.md                      Russian user manual
@@ -21,14 +21,9 @@ csmodular-pulvis-pro/
 ├── modules/                          Paired JavaScript UI and Csound UDO files
 ├── assets/                           Product icon source, PNG/ICO/ICNS icons and social preview
 ├── scripts/write-manifest.mjs        Regenerate _manifest.sha256.json for tracked payload files
-├── scripts/install.mjs               Verify payload and stage a test user library
-├── scripts/build-artifacts.mjs       Isolated package staging and cleanup
-├── installer/                        Windows Inno and Linux Tauri installers
 ├── release-notes/                    Versioned multilingual release notes
-├── .github/workflows/                Package and host-check workflows
-├── tests/                            Contracts, DSP, v2.0 benchmarks, host, UI and package checks
 ├── examples/pulvis-demo.json         Example patch
-└── docs/                             Integration, build, test and setup guides
+└── docs/                             Integration and usage guides
 ```
 
 ## Runtime flow
@@ -37,14 +32,6 @@ The JavaScript definitions describe controls and ports and load the bundled runt
 
 Grain Sample's interface selects a WAV file (via the empty-slot **Open WAV…** button or right-click menu; no demo WAV is bundled), validates its header, and transfers the bytes to Csound's virtual file system. Csound performs file decoding and all grain audio processing.
 
-## Editing and installation
+## Regenerating modules
 
-When a module's controls, ports or DSP arguments change, update its JavaScript definition and Csound wrapper together. Keep the shared core, library metadata, example patch and all three user manuals aligned.
-
-Pulvis 0.0.7 requires exactly CsModular 0.2.2. Desktop installers deploy to `Documents/CsModular/libraries/pulvis`. The development script creates the same layout under the test results directory. See [host integration](CSMODULAR-0.2.2.md).
-
-```powershell
-node scripts/install.mjs <stock-csmodular-0.2.2-checkout>
-```
-
-Use `npm run check:quick` for fast regressions and package checks, and `npm run check:full` for complete host, browser, DSP and package acceptance. See [TESTING.md](TESTING.md) for isolated host requirements and [BUILDING.md](BUILDING.md) for package builds, checksums, logs and temporary-file cleanup. Native Tauri builds require Rust and platform system dependencies.
+Run `npm install` and `npm run generate` to rebuild the modules, browser runtime, example and integrity manifest. See the [manual](../README.md) for installation.

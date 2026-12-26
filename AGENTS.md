@@ -1,6 +1,6 @@
 # 颗粒插件 AI 工作规范
 
-权威源码位于 `E:\paper\csmodular-pulvis-pro`（仓库原名 `csmodular-granular`）。CsModular 宿主由上游维护。在宿主接口与兼容检查中参考其 `AGENTS.md`、`docs/PROJECT_STRUCTURE.md` 和实际源码。安装、构建和端到端检查在独立测试宿主上执行。只提交插件仓的变更。Pulvis 0.0.7 仅适配 CsModular 0.2.2，Pulvis 0.0.6 对应 0.2.0。各版本均使用原版宿主，不修改宿主源码和全局索引。改动前阅读 `README.md`、`SOURCES.md`、`docs/TESTING.md` 和 [构建说明](docs/BUILDING.md)。
+权威源码位于 `E:\paper\csmodular-pulvis-pro`（仓库原名 `csmodular-granular`）。CsModular 宿主由上游维护。在宿主接口与兼容检查中参考其 `AGENTS.md`、`docs/PROJECT_STRUCTURE.md` 和实际源码。安装、构建和端到端检查在独立测试宿主上执行。只提交插件仓的变更。Pulvis 0.0.7 仅适配 CsModular 0.2.2，Pulvis 0.0.6 对应 0.2.0。各版本均使用原版宿主，不修改宿主源码和全局索引。改动前阅读 `README.md`、`SOURCES.md` 和 `docs/INTEGRATION.md`。
 
 根目录 README 面向安装和使用产品的最终用户。说明怎么安装、开始播放、连接模块和处理常见问题；开发环境、仓库路径、构建测试命令及协作规则放在技术文档中。面板的音源与左声道频谱通过模块右键菜单切换，标题栏右上角留空。
 
@@ -30,14 +30,11 @@ Pulvis 整体使用 MITNC-1.1 许可证。发布时保留 `LICENSE` 正文和 `S
 - `modules/GrainSample.js/.txt`：Csound 文件表源模块 UI/包装。
 - `modules/GrainOsc.js/.txt`：周期波表源模块 UI/包装。
 - `scripts/build-modules.mjs`：生成上面配对文件、索引、demo。
-- `scripts/install.mjs` 只读取宿主版本，在测试结果目录内生成独立的用户库。所有版本均无需给宿主打补丁。
-- `installer/`：Windows Inno Setup 与 Linux Tauri 桌面安装器源码。
 - `assets/`：Pulvis 图标源图与生成产物（`pulvis-icon.png`、`pulvis-social-preview.png` 等）。
 - `examples/`：demo patch。
-- `tests/`：模块契约、真实 Csound WASM 渲染、安装重放、浏览器集成和语言冒烟测试。
 - `README.md` / `README.zh-CN.md` / `README.ru.md`：用户说明。
 - `SOURCES.md` / `reference-files.json`：来源及许可证据。
-- `docs/`：集成、构建、测试、目录结构与 GitHub 发布文档（含 `docs/TESTING.md`）。
+- `docs/`：模块集成与目录结构。
 - `release-notes/`：版本发行说明。
 
 ## 当前采样约束
@@ -46,18 +43,7 @@ Pulvis 整体使用 MITNC-1.1 许可证。发布时保留 `LICENSE` 正文和 `S
 
 ## 改动和提交流程
 
-将 `CSMODULAR_HOST_ROOT` 指向独立的干净测试宿主。全量检查使用 `npm run check:full`，并按 [检查记录](docs/TESTING.md) 配置原版 0.2.2 测试宿主引用。
-
-```powershell
-node scripts/build-modules.mjs
-node scripts/install.mjs $env:CSMODULAR_HOST_ROOT
-node --test tests/contracts.mjs
-node tests/dsp.mjs
-node tests/install.mjs
-node scripts/host.mjs build
-node tests/integration.mjs
-node tests/system-smoke.mjs
-```
+运行 `npm run generate` 更新模块、运行时和校验清单。
 
 按改动选择检查，报告范围和限制。检查生成的 orchestra 没有禁止 opcode，确认 GrainCore 在调用者前加载、Voice/FX 总线工作。查看插件 diff/status，仅提交本次相关的插件文件。宿主兼容问题在插件仓记录复现步骤和需要的上游支持。推送和发布需用户授权。新增工具和缓存只装在 `D:\csmodular-tools`；不编辑/提交 `node_modules`、`dist` 或临时 `test-results`。
 

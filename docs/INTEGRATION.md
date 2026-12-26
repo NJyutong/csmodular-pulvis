@@ -20,7 +20,6 @@ The Pulvis library follows that model:
 - _manifest.sha256.json — SHA-256 integrity manifest verified before installation; regenerated via `node scripts/write-manifest.mjs`.
 - csound/GrainCore.txt — canonical shared grain source; generated desktop module text includes it behind a Csound preprocessor guard.
 - `examples/pulvis-demo.json` is a project you can open in the host.
-- `scripts/install.mjs` checks the version and stages an isolated Documents library for tests.
 
 The JavaScript files describe controls, ports, and editor presentation. Grain scheduling and audio processing do not run in JavaScript or Rust.
 
@@ -92,23 +91,11 @@ Current import limits are:
 - PCM 8/16/24/32-bit, IEEE float32/64, and standard WAVE_FORMAT_EXTENSIBLE.
 - RF64, RIFX, and more than two channels are unsupported.
 
-Sample bytes persist through Stop/Start within the current app session. Patch JSON stores a manifest. When IndexedDB is available, Pulvis saves WAV files locally by content hash and restores matches on reopen. Export a portable project (.pulvispack) to include the audio on another device. During playback, Pulvis validates incoming WAVs and queues slot changes until playback stops. `tests/runtime-samples.mjs` checks the host lifecycle, while `tests/dsp.mjs` confirms nonzero sample output and silence for an empty slot with Csound 6.18.7 and 7.0.0-beta33. Actual Tauri file-picker and device-output acceptance remain pending. See the [user manual](../README.md) for the complete sample workflow and limitations.
+Sample bytes persist through Stop/Start within the current app session. Patch JSON stores a manifest. When IndexedDB is available, Pulvis saves WAV files locally by content hash and restores matches on reopen. Export a portable project (.pulvispack) to include the audio on another device. During playback, Pulvis validates incoming WAVs and queues slot changes until playback stops. See the [user manual](../README.md) for the complete sample workflow and limitations.
 
 ## 5. Install
 
-Pulvis 0.0.7 requires exactly CsModular 0.2.2. Use a stock checkout to verify the version and prepare the test user library.
-
-    node scripts/install.mjs <isolated-csmodular-checkout>
-
-The installer checks the package version and manifest and writes under the test output directory, outside the host. See [host capabilities and tests](CSMODULAR-0.2.2.md).
-
-### Desktop application packages
-
-Pulvis 0.0.7 includes build scripts for Windows x64 and ARM64 packages, macOS Apple Silicon and Intel `.pkg` files, and a Debian amd64 `.deb`. Each checks the installed host version and requires exactly 0.2.2 before writing to the signed-in user's system-resolved Documents library at `CsModular/libraries/pulvis`. The user library's `_index.json` is merged. Module `.txt` files carry the guarded core. A mismatch is rejected before the Pulvis destination is changed.
-
-The Tauri and Windows interfaces support English, Simplified Chinese, and Russian. Windows and Tauri show a download action when the detected host version is incompatible. macOS package scripts resolve the logged-in console user; Debian scripts resolve the active local desktop user and XDG Documents path. Linux installation requires the official `csmodular` Debian package and an active local session. Package checks verify that the UI runtime is included and installed; they do not replace visual OLED or Sample WAV acceptance in the official host.
-
-The package version is shared by the library metadata, root package, Tauri configuration, Rust crate, localized manuals, and CI artifact names. `npm run package:smoke` checks those values, the installer resource manifest and the shared-core destination without compiling the native application.
+See the [installation guide](../README.md). The user library is in `Documents/CsModular/libraries/pulvis`.
 
 ## 6. Common integration issues
 

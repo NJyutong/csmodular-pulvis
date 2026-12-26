@@ -1,21 +1,15 @@
 # Unified diff context lines require their leading space, including blank lines.
 *.patch text eol=lf whitespace=-blank-at-eol
-scripts/build-linux-deb.sh text eol=lf
 # Install verification hashes the shipped payload bytes on every platform.
 csound/GrainCore.txt text eol=lf
 modules/*.js text eol=lf
 modules/*.txt text eol=lf
-installer/macos/pulvis-manage.jxa text eol=lf
-installer/macos/scripts/** text eol=lf
-installer/macos/distribution.xml.in text eol=lf
-installer/macos/resources/**/*.html text eol=lf
 runtime/PulvisRuntime.js text eol=lf
 /_index.json text eol=lf
 /_meta.json text eol=lf
 examples/pulvis-demo.json text eol=lf
 
 # Keep release archives focused on the plugin, excluding development-only files.
-.github/** export-ignore
 integration/** export-ignore
 P*-CROSS-PLATFORM-ACCEPTANCE.md export-ignore
 P*-CROSS-PLATFORM-ACCEPTANCE.json export-ignore
@@ -25,8 +19,6 @@ VALIDATION.md export-ignore
 reference-files.json export-ignore
 validation-dsp.json export-ignore
 validation-dsp-node.json export-ignore
-tests/** export-ignore
-test-results/** export-ignore
 scripts/record-sources.mjs export-ignore
 docs/README.md export-ignore
 docs/AI_CONTEXT.md export-ignore

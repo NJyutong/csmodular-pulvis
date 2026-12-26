@@ -37,6 +37,6 @@ The host reserves table numbers 1000–1127. A missing selection or a two-point 
 
 Define tables before recording with Grain Freeze. The host's `ft` command can [reset Csound during recompilation](https://github.com/gleb812/csmodular/blob/a4cacb9b84044f2187ec1e3447a97053d861b994/src/csound/CsoundEngine.js#L201-L239), discarding temporary recordings and snapshots.
 
-## Installation and verification
+## Installation
 
-Both desktop installation and [source tests](BUILDING.md) use the standard library layout. The test installer reads the host version and writes to a separate Documents directory. The test browser serves that library in memory. See [testing](TESTING.md) for automated checks and native acceptance.
+See the [installation guide](../README.md) for CsModular 0.2.2.

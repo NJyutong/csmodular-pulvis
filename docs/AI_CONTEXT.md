@@ -53,7 +53,6 @@ If limits or behavior change, update header validation, localized UI messages, a
 - For module or generated-file changes, inspect the JS definition, paired wrapper, shared core, generator contracts, and relevant tests.
 - When host files change, read the host's AGENTS.md and project map and keep host/plugin changes in their separate repositories.
 - Regenerate with node scripts/build-modules.mjs when generated plugin artifacts change.
-- Use node scripts/install.mjs with the intended host path only when host synchronization is part of the task.
 - Choose checks relevant to the change and report exactly what ran and what remains unverified.
 - Do not commit or push unless authorized. Do not commit node_modules, build output, test-results, personal WAV files, credentials, or secrets.
 
