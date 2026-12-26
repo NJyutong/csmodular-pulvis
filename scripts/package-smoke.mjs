@@ -42,12 +42,12 @@ for (const name of ['GrainOsc', 'GrainSample', 'GrainFreeze']) {
     const definition = await read('modules/' + name + '.js');
     assert(definition.includes('"pulvisVersion": ' + JSON.stringify(version)), name + ' version matches package');
 }
-assert.equal(packageJson.license, 'GPL-3.0-only', 'Pulvis SPDX license');
+assert.equal(packageJson.license, 'MIT', 'Pulvis SPDX license');
 assert.equal(metadata.license, packageJson.license, 'Installed library license matches Pulvis');
 assert.equal(installPackage.license, packageJson.license, 'Installer license matches Pulvis');
 assert.equal(lock.packages[''].license, packageJson.license, 'Installer lockfile license matches Pulvis');
 assert.equal(tauri.bundle.license, packageJson.license, 'Tauri bundle license matches Pulvis');
-assert.match(await read('LICENSE'), /^\s*GNU GENERAL PUBLIC LICENSE\s+Version 3, 29 June 2007/);
+assert.match(await read('LICENSE'), /^MIT License\s+Copyright/);
 assert.match(await read('SOURCES.md'), /Copyright \(c\) 2026 Gleb Rogozinski[\s\S]+Permission is hereby granted/);
 assert.match(packageJson.csmodularVersion || '', /^\d+\.\d+\.\d+$/, 'package.json declares the required CsModular version');
 assert.equal(metadata.csmodularVersion, '0.2.2', 'Pulvis 0.0.7 requires exactly CsModular 0.2.2');

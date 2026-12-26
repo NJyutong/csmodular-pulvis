@@ -5,7 +5,7 @@
   "csmodularVersion": "0.2.2",
   "private": true,
   "type": "module",
-  "license": "GPL-3.0-only",
+  "license": "MIT",
   "scripts": {
     "generate": "node scripts/build-modules.mjs",
     "sync:version": "node scripts/sync-version.mjs",

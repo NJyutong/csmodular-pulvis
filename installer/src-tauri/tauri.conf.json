@@ -33,7 +33,7 @@
     "category": "Utility",
     "shortDescription": "Pulvis granular synthesis library for CsModular",
     "longDescription": "Install or update Pulvis in the CsModular host library folder.",
-    "license": "GPL-3.0-only",
+    "license": "MIT",
     "copyright": "Copyright © 2026 Zhang Shengwei",
     "macOS": {
       "minimumSystemVersion": "11.0",

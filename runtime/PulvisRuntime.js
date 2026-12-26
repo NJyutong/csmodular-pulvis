@@ -2454,7 +2454,7 @@
         links.append(term, value);
       };
       addLink({ en: "Project website", zh: "\u9879\u76EE\u7F51\u5740", ru: "\u0421\u0430\u0439\u0442 \u043F\u0440\u043E\u0435\u043A\u0442\u0430" }, url, url);
-      addLink({ en: "License", zh: "\u8BB8\u53EF\u8BC1", ru: "\u041B\u0438\u0446\u0435\u043D\u0437\u0438\u044F" }, "GPL-3.0", url + "/blob/HEAD/LICENSE");
+      addLink({ en: "License", zh: "\u8BB8\u53EF\u8BC1", ru: "\u041B\u0438\u0446\u0435\u043D\u0437\u0438\u044F" }, "MIT", url + "/blob/HEAD/LICENSE");
       const copyright = document.createElement("small");
       copyright.textContent = "\xA9 2026 Zhang Shengwei";
       const close = document.createElement("button");

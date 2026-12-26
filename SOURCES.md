@@ -4,8 +4,8 @@
 
 Copyright © 2026 Zhang Shengwei
 
-Pulvis is distributed under the [GNU General Public License, version 3 only](LICENSE)
-(`GPL-3.0-only`). The following notices apply to the identified components.
+Pulvis is distributed under the [MIT License](LICENSE).
+The following notices apply to the identified components.
 Distribute this file alongside `LICENSE` with the plugin.
 
 ## MIT notices for included components
@@ -93,7 +93,7 @@ The installer runtime packages the existing Pulvis UI implementation from the lo
 `src/ui/positionContextMenu.js`, `src/ui/module-menu.css`, and
 `src/utils/locale.js`. The Pulvis panel, its OLED rendering, and shared menu styles
 were copied unchanged. The About dialog in `ModuleContextMenu.js` uses the
-embedded Pulvis icon and links to the Pulvis GPL-3.0 license. The original
+embedded Pulvis icon and links to the Pulvis MIT license. The original
 CsModular UI files retain Gleb Rogozinski’s MIT notice above. The Pulvis
 runtime bootstrap and compatibility bridge are Pulvis integration code; they wrap
 the stock module menu instead of replacing it. No CsModular host files were changed.

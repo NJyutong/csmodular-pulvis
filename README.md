@@ -74,7 +74,7 @@ During playback, Grain Osc shows its carrier and output waveform, Grain Freeze s
 - **Language:** Switch all Pulvis panels and module menus between **English**, **简体中文**, **Русский**, or **Default (English)** (saved on your device). The default matches CsModular's English-only host UI; the main module browser also stays in English.
 - **Panel color:** Tint any Pulvis module with 32 color presets, or click **↺ Follow theme** to restore the default matte graphite look.
 - **Portable projects:** Use **Export portable project…** to include the patch and its WAV files in one `.pulvispack` file. Use **Open portable project…** on another computer to restore them.
-- **About:** View Pulvis version, website, copyright, and the GPL-3.0 license.
+- **About:** View Pulvis version, website, copyright, and the MIT license.
 - **Performance controls:** Right-click the title to set pitch quantization, tempo sync and CPU mode. Grain Freeze also offers Wet Tone. Hold `Alt` and click a knob or readout to enter a value.
 
 ### Using Pulvis 0.0.7 with CsModular 0.2.2
@@ -125,6 +125,6 @@ Small jacks beside knobs and selectors accept additive control-rate CV modulatio
 
 Copyright © 2026 Zhang Shengwei
 
-Pulvis is distributed under the [GNU General Public License, version 3 only](LICENSE) (GPL-3.0-only). Packages published before the license change include their applicable license file. See the LICENSE file in each package for its terms.
+Pulvis is distributed under the [MIT License](LICENSE).
 
 The granular engine is an original Csound implementation. It contains no third-party DSP code or audio samples. [SOURCES.md](SOURCES.md) includes the copyright and license notices for Gleb Rogozinski’s CsModular UI code, the original installer, and other components.

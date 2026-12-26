@@ -30,7 +30,7 @@ Grain Osc provides separate `Phase warp` and `Phase jitter` controls. `Phase war
 
 Right-clicking a Pulvis title bar keeps the CsModular module context menu and appends the existing Pulvis controls from `ModuleContextMenu.js` (`src/ui/module-menu.css`):
 
-- **About** opens a centered dialog with the project website, version, copyright, and the GPL-3.0 license.
+- **About** opens a centered dialog with the project website, version, copyright, and the MIT license.
 - **Language** provides a rounded dropdown (`Default (English)`, `简体中文`, `Русский`, `English`) persisted in `localStorage`, updating all open Pulvis panels and module context menus immediately. The default is English because the host UI only supports English. The host's main module browser (`src/ui/ContextMenu.js`, `Space` / empty right-click) also stays in English (`Pulvis`, `Pulvis Grain Freeze`, `Pulvis Grain Osc`, `Pulvis Grain Sample`).
 - **Panel color** tints the matte panel chassis and accent color across the 32 color swatches (`ColorPicker.js`, parsing `#hex`, `rgb/rgba`, and `hsl/hsla`), and **↺ Follow theme** immediately clears the custom override and restores the default matte graphite palette.
 
@@ -119,4 +119,4 @@ The package version is shared by the library metadata, root package, Tauri confi
 
 ## 7. License
 
-Copyright © 2026 Zhang Shengwei. Pulvis is distributed under the [GNU General Public License, version 3 only](../LICENSE) (`GPL-3.0-only`). Ship [SOURCES.md](../SOURCES.md) with the license to preserve the notices for the original CsModular UI and installer code.
+Copyright © 2026 Zhang Shengwei. Pulvis is distributed under the [MIT License](../LICENSE). Ship [SOURCES.md](../SOURCES.md) with the license to preserve the notices for the original CsModular UI and installer code.

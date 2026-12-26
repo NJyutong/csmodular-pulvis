@@ -22,7 +22,7 @@ Run checks from the repository root. Results are written to a unique directory u
 
 ## License and distribution checks
 
-Run `npm run test:license` to check the GPL-3.0-only metadata, manuals, About link, installer file lists and SHA-256 manifest. The source installation test also upgrades an existing Pulvis menu and verifies the installed copies of `LICENSE` and `SOURCES.md`.
+Run `npm run test:license` to check the MIT metadata, manuals, About link, installer file lists and SHA-256 manifest. The source installation test also upgrades an existing Pulvis menu and verifies the installed copies of `LICENSE` and `SOURCES.md`.
 
 ## Quick checks
 

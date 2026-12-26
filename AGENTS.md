@@ -19,7 +19,7 @@
 
 唯一共享算法位于 `csound/GrainCore.txt`。三个 `modules/*.txt` 只能包装公共核心并使用 Zak 总线。所有颗粒输出都必须留在模块路由中，可接到 Outs2；不要加独立声卡输出 instrument。
 
-Pulvis 整体使用 GNU GPL 第 3 版（`GPL-3.0-only`）。发布时保留 `LICENSE` 正文和 `SOURCES.md` 中的上游授权声明。
+Pulvis 整体使用 MIT 许可证。发布时保留 `LICENSE` 正文和 `SOURCES.md` 中的上游授权声明。
 
 第三方 GPL 或许可不明的参考代码只用于理解架构，禁止复制、翻译代码和素材。维护 `SOURCES.md`，写清算法灵感与许可判断。不要改用户提供的参考仓库。
 
